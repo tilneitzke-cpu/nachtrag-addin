@@ -3,97 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nachtrag-Assistent</title>
-<meta name="claude:search" content="An Outlook task pane add-in, shown here beside a mock inbox, that reads each email, classifies it, maps it to a construction project and links it to change measures. It matches timesheet entries and plan versions to those changes and builds a checkable statement of extra hours for a fee claim. Narrow side panel with tabs, chips, confidence bars and a printable statement.">
+<title>Sanera Nachtrag-Assistent</title>
+<meta name="claude:search" content="An Outlook side panel add-in in a calm paper-and-green design, shown beside a mock inbox. It assigns each email to a construction project, builds a searchable chronological project history of emails, plan versions and hours, works out who caused each design change and who should pay, and produces a checkable statement of extra hours per cost bearer. Similar to a project inbox triage or change-order tracker.">
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#5b6670,#9aa8b2);--red:#e3120b;--sl:light-dark(#2e6f8e,#7fb8d4);--pan:light-dark(#e3ecf0,#1a2a33);--rule:light-dark(#d5dde2,#2a3b45);--ok:light-dark(#1f7a4d,#6fd0a0);--warn:light-dark(#a35a00,#f0b45c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Sanera: Papier #F7F6F2, Tinte #1C2A33, Plan-Grün #2E6B4E, Kapitelfläche #13242A, Ocker nur für Friktion. Poppins. */
+:root{--paper:#F7F6F2;--paper-2:#EEEFEA;--ink:#1C2A33;--ink-2:#5E6B70;--line:#DDE1DC;--plan:#2E6B4E;--plan-2:#9CCAB2;--plan-3:#E2F0E7;--surface:#FFFFFF;--warn:#B7741C;--warn-bg:#F7EAD6;--band:#13242A;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#17262A;--paper-2:#1E3135;--ink:#EEF2EF;--ink-2:#A8B9B4;--line:#30474A;--plan:#8FD0AE;--plan-2:#4C8A6C;--plan-3:#25463C;--surface:#1D2F33;--warn:#E3A957;--warn-bg:#3A3022;--band:#0E1B1F;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#17262A;--paper-2:#1E3135;--ink:#EEF2EF;--ink-2:#A8B9B4;--line:#30474A;--plan:#8FD0AE;--plan-2:#4C8A6C;--plan-3:#25463C;--surface:#1D2F33;--warn:#E3A957;--warn-bg:#3A3022;--band:#0E1B1F;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:13.5px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-weight:400;line-height:1.15;margin:0;letter-spacing:-.01em}
 button,select,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:7px 11px;min-height:36px}
-button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-button.sec{background:var(--sl);border-color:var(--sl);color:light-dark(#fff,#10191e);font-weight:600}
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--sl);outline-offset:2px}
-select,input,textarea{border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:6px 8px;font-size:16px;max-width:100%}
-.mut{color:var(--mut)}.sm{font-size:12.5px}
-.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 9px;font-size:12.5px;font-weight:500;background:var(--pan);white-space:nowrap}
-.chip.r{background:var(--red);color:#fff}.chip.s{background:var(--sl);color:light-dark(#fff,#10191e)}
-.scroll{overflow-x:auto}
+:focus-visible{outline:2px solid var(--plan);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="app">
 <style>
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
-#app.demo{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}
-@media(max-width:820px){#app.demo{grid-template-columns:minmax(0,1fr)}}
-#mock{display:none;border-right:1px solid var(--rule);background:var(--pan)}
+#app.demo{grid-template-columns:minmax(0,1fr) minmax(330px,420px)}
+@media(max-width:840px){#app.demo{grid-template-columns:minmax(0,1fr)}}
+#mock{display:none;border-right:1px solid var(--line);background:var(--paper-2)}
 .demo #mock{display:grid;grid-template-rows:auto 1fr}
-#mockbar{background:light-dark(#121212,#0b1216);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-#mockbar b{font-weight:600}
-#mockbar .sm{color:#b9c4cb}
-#mockbar button{margin-left:auto;background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-#mockbody{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);min-height:0}
+#mockbar{background:var(--band);color:#EEF2EF;padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:52px}
+#mockbar b{font-weight:500}#mockbar .s{color:#A8B9B4;font-size:12.5px}
+#mockbar button{margin-left:auto;background:#2E6B4E;color:#fff;border:1px solid #4C8A6C;border-radius:999px;padding:7px 16px;font-weight:500;cursor:pointer;min-height:36px}
+#mockbody{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);min-height:0}
 @media(max-width:620px){#mockbody{grid-template-columns:minmax(0,1fr)}}
-#list{border-right:1px solid var(--rule);overflow:auto;max-height:calc(100vh - 52px);background:var(--bg)}
-#list .it{padding:10px 14px;border-bottom:1px solid var(--rule);cursor:pointer;border-left:3px solid transparent}
-#list .it.on{background:var(--pan);border-left-color:var(--red)}
-#list .it b{display:block;font-weight:600;font-size:13.5px}
-#list .it .sub{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list .it .cats{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
-#read{padding:22px 26px;overflow:auto;max-height:calc(100vh - 52px)}
-#read h2{font-size:26px;margin-bottom:10px}
-#read pre{white-space:pre-wrap;font:15px/1.6 Inter,system-ui,sans-serif;margin:18px 0 0;max-width:68ch}
+#list{overflow:auto;max-height:calc(100vh - 52px);background:var(--surface);border-right:1px solid var(--line)}
+#list .it{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;border-left:3px solid transparent}
+#list .it.on{background:var(--plan-3);border-left-color:var(--plan)}
+#list .it b{display:block;font-weight:500;font-size:13px}
+#list .it .sub{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .it .d{font-size:12px;color:var(--ink-2)}
+#list .cats{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
+#read{padding:24px 28px;overflow:auto;max-height:calc(100vh - 52px)}
+#read h2{font-size:24px;margin:6px 0 4px}
+#read pre{white-space:pre-wrap;font:14px/1.65 Poppins,system-ui,sans-serif;margin:18px 0 0;max-width:66ch}
+#read .m{font-size:12.5px;color:var(--ink-2)}
 </style>
-<div id="app">
 <section id="mock" aria-label="Beispiel-Posteingang">
-  <div id="mockbar"><b>Outlook · Posteingang</b><span class="sm">Beispieldaten: fiktives Büro, fiktive Projekte</span><button id="runall">Alle Mails durchlaufen</button></div>
+  <div id="mockbar"><b>Outlook · Posteingang</b><span class="s">Beispieldaten, fiktives Büro und fiktive Projekte</span><button id="runall">Alle Mails durchlaufen</button></div>
   <div id="mockbody"><div id="list" role="list"></div><div id="read"></div></div>
 </section>
 
 <style>
-#pane{display:flex;flex-direction:column;min-height:100vh;background:var(--bg)}
-#ph{padding:14px 16px 0;border-bottom:1px solid var(--rule)}
+#pane{display:flex;flex-direction:column;min-height:100vh;background:var(--paper)}
+#ph{background:var(--band);color:#EEF2EF;padding:12px 14px 0}
 #ph .top{display:flex;align-items:center;gap:8px}
-#ph .tab-red{width:14px;height:22px;background:var(--red)}
-#ph h1{font-size:22px}
-#ph .mode{margin-left:auto}
-nav{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
-nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 9px;color:var(--mut);font-weight:500;flex:none}
-nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
-#view{padding:14px 16px 40px;flex:1}
-.card{background:var(--pan);border-radius:8px;padding:12px 13px;margin-bottom:12px}
-.card h3{font-size:17px;margin-bottom:6px}
-.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 8px;font-size:13.5px}
-.kv dt{color:var(--mut)}.kv dd{margin:0}
+.wm{font-weight:600;font-size:19px;letter-spacing:-.02em;color:#fff}
+.wm img{height:18px;display:block}
+.prod{font-size:12px;color:#9CCAB2;font-weight:500;border-left:1px solid #30474A;padding-left:8px}
+#mode{margin-left:auto;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:#2E6B4E;color:#fff}
+#mode.d{background:#30474A;color:#DCE6E1}
+#setbtn{background:none;border:1px solid #30474A;color:#DCE6E1;border-radius:999px;width:32px;height:32px;cursor:pointer;font-size:15px;line-height:1}
+#projbar{display:flex;gap:8px;align-items:center;margin-top:10px}
+#projbar select{flex:1;background:#1E3135;color:#EEF2EF;border:1px solid #30474A;border-radius:8px;padding:6px 8px;font-size:14px}
+nav{display:flex;gap:2px;margin-top:8px}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:#A8B9B4;padding:9px 4px;font-weight:500;font-size:13px;cursor:pointer}
+nav button[aria-selected=true]{color:#fff;border-bottom-color:#9CCAB2}
+#view{padding:14px 14px 48px;flex:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h3{font-size:16px;margin-bottom:4px}
+.k{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--plan);margin:0 0 6px}
+.mut{color:var(--ink-2)}.sm{font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--plan-3);color:var(--plan);white-space:nowrap}
+.pill.g{background:var(--plan);color:var(--paper)}.pill.n{background:var(--paper-2);color:var(--ink-2)}.pill.w{background:var(--warn-bg);color:var(--warn)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.bar{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle}
-.bar i{display:block;height:100%;background:var(--sl)}
-.ev{font-size:12.5px;color:var(--mut);margin:4px 0 0;padding-left:16px}
-.ev li{margin:1px 0}
-.big{font-family:"Source Serif 4",Georgia,serif;font-size:30px;font-weight:600;line-height:1}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.stats div{background:var(--pan);border-radius:8px;padding:10px}
-.ts{border-top:1px solid var(--rule);padding:9px 0}
-.ts .l1{display:flex;gap:8px;align-items:baseline}
-.ts .l1 b{font-weight:600}
-.ts .h{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
-.ts select{width:100%;margin-top:6px;font-size:14px;padding:5px}
-.st-ok{color:var(--ok)}.st-p{color:var(--warn)}
-.hint{border-left:3px solid var(--red);padding:6px 10px;background:var(--pan);border-radius:0 6px 6px 0;font-size:13.5px;margin:10px 0}
-.toast{position:fixed;bottom:14px;right:14px;background:light-dark(#121212,#e9eef1);color:light-dark(#fff,#121212);padding:9px 14px;border-radius:6px;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:320px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-weight:500}
+.btn.p{background:var(--plan);border-color:var(--plan);color:var(--paper)}
+.btn.w{border-color:var(--warn);color:var(--warn)}
+.btn.s{min-height:30px;padding:3px 11px;font-size:12.5px}
+select,input[type=text],input[type=password],input[type=number],textarea{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 9px;font-size:16px;max-width:100%}
+.kv{display:grid;grid-template-columns:6.8em minmax(0,1fr);gap:5px 8px;font-size:13px;margin:8px 0 0}
+.kv dt{color:var(--ink-2)}.kv dd{margin:0}
+.bar{height:5px;background:var(--paper-2);border-radius:3px;overflow:hidden;width:56px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;background:var(--plan)}
+.hint{border-left:3px solid var(--plan);background:var(--plan-3);padding:8px 10px;border-radius:0 8px 8px 0;font-size:13px;margin:0 0 12px}
+.hint.w{border-color:var(--warn);background:var(--warn-bg)}
+.quote{border-left:2px solid var(--plan-2);padding:2px 0 2px 10px;margin:6px 0;font-size:13px;color:var(--ink)}
+.toast{position:fixed;bottom:14px;right:14px;background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:320px;z-index:9}
 .toast.on{opacity:1}
-label.f{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 3px}
-textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Menlo,monospace}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stats div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.stats b{display:block;font-weight:300;font-size:26px;line-height:1.05}
+.stats span{font-size:11.5px;color:var(--ink-2)}
 </style>
 <aside id="pane" aria-label="Nachtrag-Assistent">
   <div id="ph">
-    <div class="top"><span class="tab-red" aria-hidden="true"></span><h1>Nachtrag-Assistent</h1><span class="chip mode" id="mode">Demo</span></div>
+    <div class="top"><span class="wm" id="wm">sanera</span><span class="prod">Nachtrag-Assistent</span><span id="mode" class="d">Demo</span><button id="setbtn" aria-label="Einstellungen" title="Einstellungen">⚙</button></div>
+    <div id="projbar"><select id="projsel" aria-label="Projekt"></select></div>
     <nav role="tablist" id="tabs"></nav>
   </div>
   <div id="view"></div>
@@ -102,75 +105,122 @@ textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Menlo,monospace}
 <div class="toast" id="toast" role="status"></div>
 
 <style>
-/* statement (Aufstellung) */
-.doc{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:16px;font-size:13px}
-.doc h2{font-size:20px;margin-bottom:4px}
-.doc h3{font-size:15.5px;margin:18px 0 4px;padding-top:10px;border-top:2px solid var(--ink)}
-.doc table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}
-.doc th,.doc td{text-align:left;padding:4px 5px;border-bottom:1px solid var(--rule);vertical-align:top}
-.doc th{font-weight:600;color:var(--mut)}
+/* Verlauf */
+.srch{position:sticky;top:0;z-index:2;background:var(--paper);padding:2px 0 8px}
+.srch input{width:100%;padding:9px 12px;border-radius:999px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;min-height:30px}
+.chip[aria-pressed=true]{background:var(--plan);border-color:var(--plan);color:var(--paper)}
+.mon{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px}
+.tl{position:relative;padding-left:20px}
+.tl::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.ti{position:relative;padding:7px 9px;margin:0 0 6px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.ti:hover,.ti.fl{background:var(--surface);border-color:var(--line)}
+.ti::before{content:"";position:absolute;left:-18px;top:13px;width:9px;height:9px;border-radius:50%;background:var(--plan);box-shadow:0 0 0 3px var(--paper)}
+.ti.plan::before{border-radius:2px;background:var(--paper);border:2px solid var(--plan)}
+.ti.ts::before{width:7px;height:7px;left:-17px;background:var(--plan-2)}
+.ti.am::before{background:var(--warn)}
+.ti .h{display:flex;gap:6px;align-items:baseline}
+.ti .d{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.ti .t{font-weight:500;font-size:13px}
+.ti .s{font-size:12.5px;color:var(--ink-2)}
+.ti .sn{font-size:12.5px;margin-top:2px}
+.ti .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+mark{background:var(--warn-bg);color:inherit;border-radius:2px;padding:0 1px}
+.ask{display:flex;gap:6px;margin-top:8px}
+.ask input{flex:1;border-radius:999px;padding:8px 12px}
+.ans{white-space:pre-wrap;font-size:13.5px}
+.ref{display:inline-block;font-size:11.5px;font-weight:600;padding:0 6px;border-radius:4px;background:var(--plan-3);color:var(--plan);cursor:pointer;border:0}
+/* Änderungen */
+.am h3{font-size:17px;margin:4px 0}
+.am .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.am .hrs{margin-left:auto;font-weight:300;font-size:24px;line-height:1}
+.kt{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.kt label{font-size:12px;color:var(--ink-2)}
+.am ul{margin:8px 0 0;padding-left:16px;font-size:12.5px;color:var(--ink-2)}
+/* Nachtrag */
+.seg{display:flex;background:var(--paper-2);border-radius:999px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:6px;font-weight:500;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tsr{border-top:1px solid var(--line);padding:9px 0}
+.tsr .l1{display:flex;gap:8px;align-items:baseline}.tsr .l1 b{font-weight:500}
+.tsr .hh{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.tsr select{width:100%;margin-top:6px;font-size:13.5px;padding:5px}
+.ev{font-size:12px;color:var(--ink-2);margin:4px 0 0;padding-left:15px}
+.st-ok{color:var(--plan)}.st-p{color:var(--warn)}
+.doc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:12.5px}
+.doc h2{font-size:19px;margin:2px 0 4px}
+.doc h3{font-size:14.5px;font-weight:600;margin:16px 0 4px;padding-top:10px;border-top:2px solid var(--plan)}
+.doc table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}
+.doc th,.doc td{text-align:left;padding:4px 5px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc th{font-weight:600;color:var(--ink-2)}
 .doc td.n,.doc th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .doc tr.sum td{font-weight:600;border-bottom:2px solid var(--ink)}
-.doc .ref{color:var(--sl);font-weight:600;white-space:nowrap}
+.doc .r{color:var(--plan);font-weight:600;white-space:nowrap}
 .doc ul{margin:3px 0;padding-left:18px}
+.scroll{overflow-x:auto}
+label.f{display:block;font-size:12px;color:var(--ink-2);margin:10px 0 3px}
+textarea{width:100%;min-height:150px;font:12px/1.4 ui-monospace,Menlo,monospace}
 </style>
 
 <script>
 {
 /* ---------- embedded demo data (replaced at build) ---------- */
-const DEMO_MAILS = [{"id": "E01", "date": "2026-09-08T09:14:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 Lindenstraße 8 – Aufzug statt Treppenlift", "body": "Hallo Herr Weber,\n\nnach Rücksprache mit unserer Geschäftsführung möchten wir für die Lindenstraße 8 nun doch einen Aufzug statt des geplanten Treppenlifts umsetzen. Der Aufzug soll alle Geschosse inkl. DG anfahren, damit alle Wohnungen barrierefrei erschlossen sind.\n\nBitte prüfen Sie die Lage im Treppenauge bzw. als Anbau im Hof und passen Sie die Entwurfsplanung entsprechend an. Eine erste Variante wäre bis Ende September hilfreich.\n\nViele Grüße\nSabine Keller\nProjektentwicklung | Wohnbau Rhein GmbH"}, {"id": "E02", "date": "2026-09-10T16:02:00+02:00", "fromName": "Tobias Brandt", "from": "brandt@ib-brandt-statik.de", "to": "j.weber@weber-planung.de", "subject": "AW: P-2417 Aufzugsschacht – Lastannahmen und Gründung", "body": "Hallo Herr Weber,\n\nzum Aufzugsschacht als Hofanbau: Für die Statik benötigen wir die Lastannahmen des Herstellers sowie die Tiefe der Schachtgrube (wir rechnen vorerst mit 1,40 m). Die Gründung muss vom Bestand getrennt werden.\n\nBitte senden Sie uns die angepassten Grundrisse KG und EG sowie den Schnitt A-A mit der Schachtlage.\n\nBeste Grüße\nTobias Brandt\nIngenieurbüro Brandt – Tragwerksplanung"}, {"id": "E03", "date": "2026-09-22T11:37:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Lindenstraße 8: Zusammenlegung WE 7 und WE 8 im Dachgeschoss", "body": "Hallo Herr Weber,\n\nunser Vertrieb sieht für die zwei kleinen Einheiten im Dachgeschoss wenig Nachfrage. Wir möchten WE 7 und WE 8 deshalb zu einer großen Wohnung zusammenlegen, mit Dachterrasse anstelle der beiden Gauben zur Hofseite.\n\nBitte planen Sie den Grundriss DG entsprechend um und stimmen Sie die Leitungsführung mit der TGA ab.\n\nDanke und viele Grüße\nSabine Keller"}, {"id": "E04", "date": "2026-09-29T08:45:00+02:00", "fromName": "Petra Yilmaz", "from": "p.yilmaz@tga-nord.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 DG – Steigstränge nach Zusammenlegung WE 7/8", "body": "Guten Morgen Herr Weber,\n\nnach der Zusammenlegung im DG entfällt ein Bad. Die Steigstränge 3 und 4 können zusammengeführt werden, der Schacht in der Achse C entfällt. Unsere TGA-Skizze hängt an.\n\nBitte übernehmen Sie die Schachtlage in den Grundriss DG.\n\nGruß\nPetra Yilmaz\nTGA Nord – Haustechnik"}, {"id": "E05", "date": "2026-10-02T14:20:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Freigabe Planstand – Lindenstr. 8", "body": "Hallo Herr Weber,\n\nhiermit geben wir die Grundrisse EG bis DG im Index D frei, inkl. Aufzug als Hofanbau und der zusammengelegten Wohnung im Dachgeschoss.\n\nViele Grüße\nSabine Keller"}, {"id": "E06", "date": "2026-10-07T10:05:00+02:00", "fromName": "Frank Möller", "from": "f.moeller@gebaeudewirtschaft-mainz.de", "to": "j.weber@weber-planung.de", "subject": "Kita Am Fliederweg – Rückfrage Brandschutzkonzept, Fluchtweg OG", "body": "Sehr geehrter Herr Weber,\n\nder Prüfsachverständige hat zum Brandschutzkonzept nachgefragt, wie der zweite Rettungsweg aus dem Gruppenraum im OG geführt wird. Können Sie das bis Freitag klären?\n\nMit freundlichen Grüßen\nFrank Möller\nGebäudewirtschaft"}, {"id": "E07", "date": "2026-10-09T07:00:00+02:00", "fromName": "Planerwelt", "from": "news@planerwelt-newsletter.de", "to": "j.weber@weber-planung.de", "subject": "Planerwelt Newsletter – KW 41", "body": "Die Themen dieser Woche: neue Förderrichtlinien, Messekalender und Seminare. Zum Abmelden klicken Sie hier."}, {"id": "E08", "date": "2026-10-14T17:48:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 Fassade: VHF statt WDVS prüfen", "body": "Hallo Herr Weber,\n\nder Eigentümerbeirat hat sich gegen das WDVS ausgesprochen. Bitte prüfen Sie anstelle des WDVS eine vorgehängte hinterlüftete Fassade mit Faserzementplatten und passen Sie Ansichten und Fassadendetails (Sockel, Fensterlaibung) an.\n\nWir bräuchten außerdem einen Kostenvergleich beider Varianten.\n\nViele Grüße\nSabine Keller"}, {"id": "E09", "date": "2026-10-20T09:30:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Termin Baustellenbegehung Lindenstraße 8", "body": "Hallo Herr Weber,\n\npasst Ihnen Donnerstag, 29.10., 10 Uhr für die gemeinsame Begehung vor Ort?\n\nViele Grüße\nSabine Keller"}, {"id": "E10", "date": "2026-11-03T13:12:00+01:00", "fromName": "Buchhaltung Wohnbau Rhein", "from": "buchhaltung@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Rückfrage Abschlagsrechnung Nr. 4 – P-2417", "body": "Sehr geehrte Damen und Herren,\n\nzur Abschlagsrechnung Nr. 4 fehlt uns der Leistungsstand je Leistungsphase. Bitte reichen Sie diesen nach.\n\nMit freundlichen Grüßen\nBuchhaltung"}, {"id": "E11", "date": "2026-11-18T15:55:00+01:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Honorarnachtrag Lindenstraße 8 – prüffähige Aufstellung", "body": "Hallo Herr Weber,\n\nfür die Prüfung Ihres Nachtragsangebots zu den Änderungsleistungen (Aufzug, Zusammenlegung DG, Fassade) benötigen wir eine prüffähige Aufstellung der Mehraufwände je Maßnahme, mit Nachweis der zugrunde liegenden Anweisungen und der geänderten Planstände.\n\nPauschale Stundenangaben ohne Tätigkeitsbezug können wir leider nicht akzeptieren.\n\nViele Grüße\nSabine Keller"}];
+const DEMO_MAILS = [{"id": "E01", "date": "2026-09-08T09:14:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 Lindenstraße 8 – Aufzug statt Treppenlift", "body": "Hallo Herr Weber,\n\nnach Rücksprache mit unserer Geschäftsführung möchten wir für die Lindenstraße 8 nun doch einen Aufzug statt des geplanten Treppenlifts umsetzen. Der Aufzug soll alle Geschosse inkl. DG anfahren, damit alle Wohnungen barrierefrei erschlossen sind.\n\nBitte prüfen Sie die Lage im Treppenauge bzw. als Anbau im Hof und passen Sie die Entwurfsplanung entsprechend an. Eine erste Variante wäre bis Ende September hilfreich.\n\nViele Grüße\nSabine Keller\nProjektentwicklung | Wohnbau Rhein GmbH"}, {"id": "E02", "date": "2026-09-10T16:02:00+02:00", "fromName": "Tobias Brandt", "from": "brandt@ib-brandt-statik.de", "to": "j.weber@weber-planung.de", "subject": "AW: P-2417 Aufzugsschacht – Lastannahmen und Gründung", "body": "Hallo Herr Weber,\n\nzum Aufzugsschacht als Hofanbau: Für die Statik benötigen wir die Lastannahmen des Herstellers sowie die Tiefe der Schachtgrube (wir rechnen vorerst mit 1,40 m). Die Gründung muss vom Bestand getrennt werden.\n\nBitte senden Sie uns die angepassten Grundrisse KG und EG sowie den Schnitt A-A mit der Schachtlage.\n\nBeste Grüße\nTobias Brandt\nIngenieurbüro Brandt – Tragwerksplanung"}, {"id": "E03", "date": "2026-09-22T11:37:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Lindenstraße 8: Zusammenlegung WE 7 und WE 8 im Dachgeschoss", "body": "Hallo Herr Weber,\n\nunser Vertrieb sieht für die zwei kleinen Einheiten im Dachgeschoss wenig Nachfrage. Wir möchten WE 7 und WE 8 deshalb zu einer großen Wohnung zusammenlegen, mit Dachterrasse anstelle der beiden Gauben zur Hofseite.\n\nBitte planen Sie den Grundriss DG entsprechend um und stimmen Sie die Leitungsführung mit der TGA ab.\n\nDanke und viele Grüße\nSabine Keller"}, {"id": "E04", "date": "2026-09-29T08:45:00+02:00", "fromName": "Petra Yilmaz", "from": "p.yilmaz@tga-nord.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 DG – Steigstränge nach Zusammenlegung WE 7/8", "body": "Guten Morgen Herr Weber,\n\nnach der Zusammenlegung im DG entfällt ein Bad. Die Steigstränge 3 und 4 können zusammengeführt werden, der Schacht in der Achse C entfällt. Unsere TGA-Skizze hängt an.\n\nBitte übernehmen Sie die Schachtlage in den Grundriss DG.\n\nGruß\nPetra Yilmaz\nTGA Nord – Haustechnik"}, {"id": "E05", "date": "2026-10-02T14:20:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Freigabe Planstand – Lindenstr. 8", "body": "Hallo Herr Weber,\n\nhiermit geben wir die Grundrisse EG bis DG im Index D frei, inkl. Aufzug als Hofanbau und der zusammengelegten Wohnung im Dachgeschoss.\n\nViele Grüße\nSabine Keller"}, {"id": "E06", "date": "2026-10-07T10:05:00+02:00", "fromName": "Frank Möller", "from": "f.moeller@gebaeudewirtschaft-mainz.de", "to": "j.weber@weber-planung.de", "subject": "Kita Am Fliederweg – Rückfrage Brandschutzkonzept, Fluchtweg OG", "body": "Sehr geehrter Herr Weber,\n\nder Prüfsachverständige hat zum Brandschutzkonzept nachgefragt, wie der zweite Rettungsweg aus dem Gruppenraum im OG geführt wird. Können Sie das bis Freitag klären?\n\nMit freundlichen Grüßen\nFrank Möller\nGebäudewirtschaft"}, {"id": "E07", "date": "2026-10-09T07:00:00+02:00", "fromName": "Planerwelt", "from": "news@planerwelt-newsletter.de", "to": "j.weber@weber-planung.de", "subject": "Planerwelt Newsletter – KW 41", "body": "Die Themen dieser Woche: neue Förderrichtlinien, Messekalender und Seminare. Zum Abmelden klicken Sie hier."}, {"id": "E08", "date": "2026-10-14T17:48:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 Fassade: VHF statt WDVS prüfen", "body": "Hallo Herr Weber,\n\nder Eigentümerbeirat hat sich gegen das WDVS ausgesprochen. Bitte prüfen Sie anstelle des WDVS eine vorgehängte hinterlüftete Fassade mit Faserzementplatten und passen Sie Ansichten und Fassadendetails (Sockel, Fensterlaibung) an.\n\nWir bräuchten außerdem einen Kostenvergleich beider Varianten.\n\nViele Grüße\nSabine Keller"}, {"id": "E09", "date": "2026-10-20T09:30:00+02:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Termin Baustellenbegehung Lindenstraße 8", "body": "Hallo Herr Weber,\n\npasst Ihnen Donnerstag, 29.10., 10 Uhr für die gemeinsame Begehung vor Ort?\n\nViele Grüße\nSabine Keller"}, {"id": "E10", "date": "2026-11-03T13:12:00+01:00", "fromName": "Buchhaltung Wohnbau Rhein", "from": "buchhaltung@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Rückfrage Abschlagsrechnung Nr. 4 – P-2417", "body": "Sehr geehrte Damen und Herren,\n\nzur Abschlagsrechnung Nr. 4 fehlt uns der Leistungsstand je Leistungsphase. Bitte reichen Sie diesen nach.\n\nMit freundlichen Grüßen\nBuchhaltung"}, {"id": "E12", "date": "2026-10-26T11:20:00+01:00", "fromName": "Tobias Brandt", "from": "brandt@ib-brandt-statik.de", "to": "j.weber@weber-planung.de", "subject": "P-2417 Korrektur Schachtgrube Aufzug – Nachberechnung", "body": "Hallo Herr Weber,\n\nbei der Nachberechnung ist uns ein Fehler unterlaufen: Die Schachtgrube des Aufzugs muss 1,60 m statt 1,40 m tief werden, die Bodenplatte im Schachtbereich wird verstärkt.\n\nBitte passen Sie den Grundriss KG und den Schnitt A-A entsprechend an. Den dadurch entstehenden Mehraufwand in Ihrer Planung übernehmen wir.\n\nBeste Grüße\nTobias Brandt\nIngenieurbüro Brandt – Tragwerksplanung"}, {"id": "E11", "date": "2026-11-18T15:55:00+01:00", "fromName": "Sabine Keller", "from": "s.keller@wohnbau-rhein.de", "to": "j.weber@weber-planung.de", "subject": "Honorarnachtrag Lindenstraße 8 – prüffähige Aufstellung", "body": "Hallo Herr Weber,\n\nfür die Prüfung Ihres Nachtragsangebots zu den Änderungsleistungen (Aufzug, Zusammenlegung DG, Fassade) benötigen wir eine prüffähige Aufstellung der Mehraufwände je Maßnahme, mit Nachweis der zugrunde liegenden Anweisungen und der geänderten Planstände.\n\nPauschale Stundenangaben ohne Tätigkeitsbezug können wir leider nicht akzeptieren.\n\nViele Grüße\nSabine Keller"}];
 const DEMO_TS = "Datum;Mitarbeiter;Rolle;Projekt;Stunden;Tätigkeit\n2026-09-01;A. Krause;PA;P-2417;6;Entwurf LP3\n2026-09-02;L. Schmidt;BZ;P-2417;7;Grundrisse\n2026-09-03;J. Weber;PL;P-2417;2;Besprechung Bauherr\n2026-09-08;J. Weber;PL;P-2417;1,5;Telefonat Keller / Abstimmung\n2026-09-09;A. Krause;PA;P-2417;7;Variantenuntersuchung Aufzug\n2026-09-10;A. Krause;PA;P-2417;3;Abstimmung Statik\n2026-09-11;L. Schmidt;BZ;P-2417;8;Planung EG\n2026-09-12;L. Schmidt;BZ;P-2417;6;Grundrisse KG/EG\n2026-09-15;A. Krause;PA;P-2417;5;Schnitt\n2026-09-16;J. Weber;PL;P-2417;2;Abstimmung\n2026-09-17;L. Schmidt;BZ;P-2417;7;Plankorrektur\n2026-09-18;A. Krause;PA;P-2417;4;Planung\n2026-09-23;J. Weber;PL;P-2417;1;Telefonat Bauherr DG\n2026-09-23;A. Krause;PA;P-2417;6;Planung DG\n2026-09-24;L. Schmidt;BZ;P-2417;8;Grundriss DG\n2026-09-25;L. Schmidt;BZ;P-2417;6;Schnitte DG\n2026-09-29;A. Krause;PA;P-2417;2;Abstimmung TGA\n2026-09-30;L. Schmidt;BZ;P-2417;5;Plankorrektur\n2026-10-01;A. Krause;PA;P-2417;4;Planung\n2026-10-02;J. Weber;PL;P-2417;1;Freigabe / Ablage\n2026-10-05;A. Krause;PA;P-2417;6;Kostenschätzung\n2026-10-06;L. Schmidt;BZ;P-2417;7;Bearbeitung LP3\n2026-10-07;A. Krause;PA;P-2421;4;Rückfrage Brandschutz\n2026-10-08;L. Schmidt;BZ;P-2421;6;Planung OG\n2026-10-15;A. Krause;PA;P-2417;5;Recherche Fassadensysteme\n2026-10-16;A. Krause;PA;P-2417;6;Ansichten\n2026-10-19;L. Schmidt;BZ;P-2417;8;Details\n2026-10-20;L. Schmidt;BZ;P-2417;6;Ansichten Nord/Süd\n2026-10-21;A. Krause;PA;P-2417;4;Kostenvergleich\n2026-10-22;J. Weber;PL;P-2417;2;Besprechung\n2026-10-23;L. Schmidt;BZ;P-2417;5;Plankorrektur\n2026-10-27;A. Krause;PA;P-2417;6;Bearbeitung LP3\n2026-10-28;L. Schmidt;BZ;P-2417;4;Planung\n2026-11-04;J. Weber;PL;P-2417;1;Rechnung / Rückfrage\n2026-11-19;J. Weber;PL;P-2417;3;Nachtrag Aufstellung\n";
-const DEMO_PLANS = "Datei;Datum;Bearbeiter;Änderungsvermerk\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_KG_Index_B.pdf;2026-08-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_EG_Index_B.pdf;2026-08-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_DG_Index_B.pdf;2026-08-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\Varianten\\P2417_Var_Aufzug_Hof_V1.pdf;2026-09-09;A. Krause;Variante Aufzug als Hofanbau\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_EG_Index_C.pdf;2026-09-12;L. Schmidt;Aufzug Hofanbau eingearbeitet\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_KG_Index_C.pdf;2026-09-12;L. Schmidt;Schachtgrube Aufzug\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Schnitt_AA_Index_C.pdf;2026-09-15;A. Krause;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_OG1-3_Index_C.pdf;2026-09-17;L. Schmidt;Haltestellen Aufzug\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_DG_Index_C.pdf;2026-09-24;L. Schmidt;Zusammenlegung WE 7/8\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Schnitt_BB_Index_C.pdf;2026-09-25;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_DG_Index_D.pdf;2026-09-30;L. Schmidt;Steigstränge nach TGA\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_EG_Index_D.pdf;2026-09-30;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Ansicht_Nord_Index_C.pdf;2026-10-16;A. Krause;Fassade VHF\n\\\\srv-daten\\Projekte\\P-2417\\05_Details\\P2417_Detail_Fassade_Sockel_Index_A.pdf;2026-10-19;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Ansicht_Sued_Index_C.pdf;2026-10-20;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\05_Details\\P2417_Detail_Fassade_Fenster_Index_A.pdf;2026-10-23;L. Schmidt;VHF Laibung\n\\\\srv-daten\\Projekte\\P-2421\\03_Entwurf\\P2421_GR_OG_Index_B.pdf;2026-10-08;L. Schmidt;Rettungsweg OG\n";
+const DEMO_PLANS = "Datei;Datum;Bearbeiter;Änderungsvermerk\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_KG_Index_B.pdf;2026-08-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_EG_Index_B.pdf;2026-08-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_DG_Index_B.pdf;2026-08-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\Varianten\\P2417_Var_Aufzug_Hof_V1.pdf;2026-09-09;A. Krause;Variante Aufzug als Hofanbau\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_EG_Index_C.pdf;2026-09-12;L. Schmidt;Aufzug Hofanbau eingearbeitet\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_KG_Index_C.pdf;2026-09-12;L. Schmidt;Schachtgrube Aufzug\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Schnitt_AA_Index_C.pdf;2026-09-15;A. Krause;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_OG1-3_Index_C.pdf;2026-09-17;L. Schmidt;Haltestellen Aufzug\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_DG_Index_C.pdf;2026-09-24;L. Schmidt;Zusammenlegung WE 7/8\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Schnitt_BB_Index_C.pdf;2026-09-25;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_DG_Index_D.pdf;2026-09-30;L. Schmidt;Steigstränge nach TGA\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_EG_Index_D.pdf;2026-09-30;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Ansicht_Nord_Index_C.pdf;2026-10-16;A. Krause;Fassade VHF\n\\\\srv-daten\\Projekte\\P-2417\\05_Details\\P2417_Detail_Fassade_Sockel_Index_A.pdf;2026-10-19;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Ansicht_Sued_Index_C.pdf;2026-10-20;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2417\\05_Details\\P2417_Detail_Fassade_Fenster_Index_A.pdf;2026-10-23;L. Schmidt;VHF Laibung\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_Schnitt_AA_Index_D.pdf;2026-10-27;A. Krause;Schachtgrube 1,60 lt. Statik\n\\\\srv-daten\\Projekte\\P-2417\\03_Entwurf\\P2417_GR_KG_Index_D.pdf;2026-10-28;L. Schmidt;\n\\\\srv-daten\\Projekte\\P-2421\\03_Entwurf\\P2421_GR_OG_Index_B.pdf;2026-10-08;L. Schmidt;Rettungsweg OG\n";
 
 const PROJECTS_DEFAULT = [
-  {code:"P-2417",name:"MFH Lindenstraße 8, Wiesbaden",client:"Wohnbau Rhein GmbH",contact:"Sabine Keller",contactMail:"s.keller@wohnbau-rhein.de",domains:["wohnbau-rhein.de"],keywords:["lindenstraße 8","lindenstr. 8","lindenstraße"]},
-  {code:"P-2421",name:"Kita Am Fliederweg, Mainz",client:"Gebäudewirtschaft Mainz",contact:"Frank Möller",contactMail:"f.moeller@gebaeudewirtschaft-mainz.de",domains:["gebaeudewirtschaft-mainz.de"],keywords:["fliederweg","kita"]},
-  {code:"P-2433",name:"Bürohaus Hafenkante, Rüsselsheim",client:"Hafenkante Projekt GmbH",contact:"",contactMail:"",domains:["hafenkante-projekt.de"],keywords:["hafenkante"]}
+  {code:"P-2417",name:"MFH Lindenstraße 8, Wiesbaden",client:"Wohnbau Rhein GmbH",contact:"Sabine Keller",contactMail:"s.keller@wohnbau-rhein.de",domains:["wohnbau-rhein.de"],keywords:["lindenstraße 8","lindenstr. 8","lindenstraße"],
+   parties:[{name:"IB Brandt (Tragwerk)",role:"Fachplaner",domain:"ib-brandt-statik.de",mail:"brandt@ib-brandt-statik.de"},{name:"TGA Nord (Haustechnik)",role:"Fachplaner",domain:"tga-nord.de",mail:"p.yilmaz@tga-nord.de"}]},
+  {code:"P-2421",name:"Kita Am Fliederweg, Mainz",client:"Gebäudewirtschaft Mainz",contact:"Frank Möller",contactMail:"f.moeller@gebaeudewirtschaft-mainz.de",domains:["gebaeudewirtschaft-mainz.de"],keywords:["fliederweg","kita"],parties:[]},
+  {code:"P-2433",name:"Bürohaus Hafenkante, Rüsselsheim",client:"Hafenkante Projekt GmbH",contact:"",contactMail:"",domains:["hafenkante-projekt.de"],keywords:["hafenkante"],parties:[]}
 ];
-// topic dictionary: terms in mails/timesheets, tokens in plan file names
 const TOPICS = {
   aufzug:{label:"Aufzug / Erschließung",terms:["aufzug","treppenlift","schacht","schachtgrube","haltestelle","barrierefrei","statik","lastannahme"],plan:["aufzug","schacht","gr_kg","gr_eg","gr_og","schnitt_aa"]},
-  dg:{label:"Dachgeschoss / Grundriss",terms:["dachgeschoss","dg","we 7","we 8","zusammenleg","penthouse","dachterrasse","gaube","steigstr","tga"],plan:["gr_dg","schnitt_bb"]},
+  dg:{label:"Dachgeschoss",terms:["dachgeschoss","dg","we 7","we 8","zusammenleg","penthouse","dachterrasse","gaube","steigstr","tga"],plan:["gr_dg","schnitt_bb"]},
   fassade:{label:"Fassade",terms:["fassade","wdvs","vhf","hinterlüftet","faserzement","ansicht","laibung","sockel","kostenvergleich"],plan:["ansicht","detail_fassade","fassade"]},
   brandschutz:{label:"Brandschutz",terms:["brandschutz","fluchtweg","rettungsweg"],plan:["rettungsweg","brandschutz"]}
 };
 const CATS = {
-  aenderung:{label:"Änderungswunsch",nach:"Auslöser einer Änderungsleistung",cls:"r"},
-  fachplaner:{label:"Fachplaner-Abstimmung",nach:"Beleg für Folgeaufwand",cls:"s"},
-  freigabe:{label:"Freigabe",nach:"Abschluss-Beleg der Umplanung",cls:"s"},
-  honorar:{label:"Honorar / Rechnung",nach:"Nachtrag-Kontext",cls:""},
-  termin:{label:"Termin",nach:"nicht relevant",cls:""},
-  info:{label:"Newsletter / Info",nach:"nicht relevant",cls:""},
-  sonstiges:{label:"Sonstiges",nach:"prüfen",cls:""}
+  aenderung:{label:"Änderung angeordnet",nach:"Auslöser einer Änderungsleistung",cls:"g"},
+  fachplaner:{label:"Fachplaner-Abstimmung",nach:"Beleg für Folgeaufwand",cls:""},
+  freigabe:{label:"Freigabe",nach:"Abschluss der Umplanung",cls:""},
+  honorar:{label:"Honorar / Rechnung",nach:"Nachtrag-Kontext",cls:"n"},
+  termin:{label:"Termin",nach:"nicht relevant",cls:"n"},
+  info:{label:"Newsletter",nach:"nicht relevant",cls:"n"},
+  sonstiges:{label:"Sonstiges",nach:"prüfen",cls:"n"}
 };
 const CAT_RULES = {
-  aenderung:[/möchten wir/i,/\bstatt\b/i,/anstelle/i,/umplan/i,/planen sie .* um/i,/passen sie .* an/i,/zusammenleg/i,/bitte prüfen sie/i],
+  aenderung:[/möchten wir/i,/\bstatt\b/i,/anstelle/i,/umplan/i,/planen sie .* um/i,/passen sie .* an/i,/zusammenleg/i,/bitte prüfen sie/i,/korrektur/i,/fehler unterlaufen/i],
   fachplaner:[/statik|tragwerk/i,/lastannahm/i,/\btga\b|haustechnik/i,/steigstr/i,/benötigen wir die/i,/brandschutzkonzept|prüfsachverst/i,/übernehmen sie/i],
   freigabe:[/freigabe|geben wir .* frei|freigegeben/i],
   honorar:[/rechnung|abschlag/i,/honorar|nachtrag/i,/leistungsstand|mehraufw/i],
   termin:[/termin|begehung|jour fixe|passt ihnen/i],
   info:[/newsletter|abmelden/i]
 };
+const COST_OK = /übernehmen wir|zu unseren lasten|auf unsere kosten|tragen wir die kosten/i;
 const ROLES = {PL:"Projektleitung",PA:"Projektarchitekt/in",BZ:"Techn. Zeichner/in"};
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dParse = s => { const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/) || []; if (m[1]) return new Date(+m[1], m[2]-1, +m[3]); const g = String(s).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return g ? new Date(+g[3], g[2]-1, +g[1]) : new Date(s); };
 const asDate = d => (typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) ? dParse(d) : new Date(d);
 const day = d => { const x = asDate(d); return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
 const ymd = d => { const x = asDate(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
 const de = d => { const x = asDate(d); return String(x.getDate()).padStart(2,"0")+"."+String(x.getMonth()+1).padStart(2,"0")+"."+x.getFullYear(); };
-const dParse = s => { const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/) || []; if (m[1]) return new Date(+m[1], m[2]-1, +m[3]); const g = String(s).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return g ? new Date(+g[3], g[2]-1, +g[1]) : new Date(s); };
 const days = (a,b) => Math.round((day(b) - day(a)) / 864e5);
 const num = s => parseFloat(String(s).replace(",", ".")) || 0;
 const eur = n => n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 const hrs = n => n.toLocaleString("de-DE",{maximumFractionDigits:2});
 const lc = s => " " + String(s||"").toLowerCase().replace(/[_\-–:\/.,()„“"!?]/g," ") + " ";
 const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(()=>e.classList.remove("on"), 2600); };
+const sentences = t => String(t||"").replace(/\s+/g," ").split(/(?<=[.!?:])\s/).map(s=>s.trim()).filter(Boolean);
 
 function parseCSV(text){
-  text = String(text||"").replace(/^﻿/,"").trim(); if(!text) return [];
-  const sep = (text.split("\n")[0].match(/;/g)||[]).length >= (text.split("\n")[0].match(/,/g)||[]).length ? ";" : ",";
+  text = String(text||"").replace(/^\uFEFF/,"").trim(); if(!text) return [];
+  const first = text.split("\n")[0], sep = (first.match(/;/g)||[]).length >= (first.match(/,/g)||[]).length ? ";" : ",";
   const rows=[]; let row=[], cur="", q=false;
   for (let i=0;i<text.length;i++){ const c=text[i];
     if(q){ if(c==='"'&&text[i+1]==='"'){cur+='"';i++;} else if(c==='"') q=false; else cur+=c; }
@@ -182,113 +232,129 @@ function parseCSV(text){
 const pick = (o, ...keys) => { for (const k of keys) for (const h in o) if (h.includes(k)) return o[h]; return ""; };
 
 /* ---------- store ---------- */
-const KEY = "sanera-nachtrag-v1";
-const fresh = () => ({mails:{}, log:{}, measures:[], ts:[], plans:[], over:{}, settings:{apiKey:"",model:"claude-sonnet-5-5",auto:true,rates:{PL:118,PA:96,BZ:72},projects:PROJECTS_DEFAULT}});
+const KEY = "sanera-nachtrag-v2";
+const fresh = () => ({mails:{}, log:{}, assign:{}, measures:[], ts:[], plans:[], over:{}, kt:{}, ui:{}, settings:{apiKey:"",model:"claude-sonnet-5-5",auto:true,rates:{PL:118,PA:96,BZ:72},office:["weber-planung.de"],projects:PROJECTS_DEFAULT}});
 let S = fresh();
-try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch(e) {}
+try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(fresh(), o); S.settings = Object.assign(fresh().settings, o.settings||{}); } } catch(e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const P = code => S.settings.projects.find(p=>p.code===code);
+const projOf = id => S.assign[id] !== undefined ? S.assign[id] : (S.log[id]?.project.code || null);
 
-/* ---------- analysis: heuristics ---------- */
-function topicsIn(text){
-  const t = lc(text);
-  return Object.entries(TOPICS).map(([k,v])=>({k, hits:v.terms.filter(w=>t.includes(" "+w) ).length}))
-    .filter(x=>x.hits).sort((a,b)=>b.hits-a.hits);
+/* ---------- who is who ---------- */
+function party(m, code){
+  const p = P(code), dom = String(m.from||"").toLowerCase().split("@")[1]||"";
+  if (p && p.domains.includes(dom)) return {role:"Bauherr", name:p.client};
+  const c = (p?.parties||[]).find(x=>x.domain===dom); if (c) return {role:c.role, name:c.name};
+  if ((S.settings.office||[]).includes(dom)) return {role:"Büro", name:"eigenes Büro"};
+  return {role:"Extern", name:m.fromName||dom};
 }
+const ktOpts = code => { const p=P(code); return [{k:"bauherr",l:"Bauherr · "+(p?.client||"")}].concat((p?.parties||[]).map(c=>({k:"fp:"+c.name,l:c.name}))).concat([{k:"intern",l:"Büro intern (nicht abrechenbar)"},{k:"offen",l:"offen, klären"}]); };
+function ktOf(x){
+  if (S.kt[x.id]) return S.kt[x.id];
+  const t = S.mails[x.trigger]; if (!t) return "offen";
+  const pa = party(t, x.project);
+  return pa.role==="Bauherr" ? "bauherr" : pa.role==="Fachplaner" ? "fp:"+pa.name : pa.role==="Büro" ? "intern" : "offen";
+}
+const ktLabel = (code,k) => (ktOpts(code).find(o=>o.k===k)||{l:k}).l;
+const ktBill = k => k==="bauherr" ? "Nachtrag an Bauherr" : k.startsWith("fp:") ? "Weiterberechnung an "+k.slice(3) : k==="intern" ? "nicht abrechenbar" : "Kostenträger klären";
+const ktMail = (code,k) => { const p=P(code); if (k==="bauherr") return p?.contactMail; const c=(p?.parties||[]).find(c=>"fp:"+c.name===k); return c?.mail; };
+function evidence(x){
+  const t = S.mails[x.trigger]; const REQ = /(möchten wir|bitte (prüfen|planen|passen)|fehler unterlaufen|korrektur|\bstatt\b|anstelle)/i;
+  const q = t ? (sentences(t.body).find(s=>REQ.test(s)) || sentences(t.body).find(s=>s.length>40)) : "";
+  let zus=null; for (const r of x.mails){ const m=S.mails[r.id]; const s = m && sentences(m.body).find(s=>COST_OK.test(s)); if (s){ zus={m, s}; break; } }
+  return {q:(q||"").slice(0,220), t, zus};
+}
+
+/* ---------- analysis ---------- */
+function topicsIn(text){ const t = lc(text); return Object.entries(TOPICS).map(([k,v])=>({k, hits:v.terms.filter(w=>t.includes(" "+w)).length})).filter(x=>x.hits).sort((a,b)=>b.hits-a.hits); }
 function detectProject(m){
-  const txt = m.subject + "\n" + m.body, why=[]; let best=null, conf=0;
+  const txt = m.subject + "\n" + m.body; let best=null, conf=0, why=[];
   for (const p of S.settings.projects){
     let c=0; const w=[];
-    const code = p.code.replace("-","-?");
-    if (new RegExp(code,"i").test(txt.replace(/P(\d{4})/g,"P-$1"))) { c=Math.max(c,.98); w.push("Projektnummer "+p.code+" im Text"); }
-    const kw = p.keywords.find(k=>lc(txt).includes(lc(k).trim())); if (kw){ c=Math.max(c,.85); w.push("Objektbezeichnung „"+kw+"“"); }
-    const dom = p.domains.find(d=>String(m.from).toLowerCase().endsWith("@"+d)); if (dom){ c=Math.max(c, c?Math.min(.99,c+.05):.7); w.push("Absender-Domain "+dom); }
-    if (c>conf){conf=c;best=p;why.splice(0,why.length,...w);}
+    if (new RegExp(p.code.replace("-","-?"),"i").test(txt)) { c=Math.max(c,.98); w.push("Projektnummer "+p.code); }
+    const kw = p.keywords.find(k=>lc(txt).includes(lc(k).trim())); if (kw){ c=Math.max(c,.85); w.push("Objekt „"+kw+"“"); }
+    const dom = String(m.from).toLowerCase().split("@")[1]||"";
+    if (p.domains.includes(dom) || (p.parties||[]).some(x=>x.domain===dom)){ c = c ? Math.min(.99,c+.05) : .7; w.push("Absender gehört zum Projekt"); }
+    if (c>conf){ conf=c; best=p; why=w; }
   }
   return {code:best?.code||null, conf, why};
 }
 function classify(m){
   const txt = m.subject + "\n" + m.body; const sc={};
   for (const [k,rs] of Object.entries(CAT_RULES)) sc[k]=rs.filter(r=>r.test(txt)).length;
-  const p = S.settings.projects.find(p=>p.domains.some(d=>String(m.from).toLowerCase().endsWith("@"+d)));
-  if (p && sc.aenderung) sc.aenderung += 1;                 // client asks for it
-  if (!p && sc.fachplaner) sc.fachplaner += 1.5;            // external consultant
+  const dom = String(m.from).toLowerCase().split("@")[1]||"";
+  const client = S.settings.projects.some(p=>p.domains.includes(dom));
+  if (client && sc.aenderung) sc.aenderung += 1;
+  if (!client && sc.fachplaner && !sc.aenderung) sc.fachplaner += 1.5;
   if (sc.freigabe) sc.freigabe += 2; if (sc.info) sc.info += 3; if (/nachtrag/i.test(txt)) sc.honorar += 1;
   const [cat, s] = Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
   return s ? {cat, conf: Math.min(.95, .5 + s*.1)} : {cat:"sonstiges", conf:.3};
 }
-function cleanTitle(subject, proj){
-  let s = subject.replace(/^((AW|RE|WG|FW|Fwd?)\s*:\s*)+/i,"");
-  s = s.replace(/P-?\d{4}/g,"");
-  const p = S.settings.projects.find(x=>x.code===proj);
-  (p?.keywords||[]).forEach(k=>{ s = s.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"ig"),""); });
+function cleanTitle(subject, code){
+  let s = subject.replace(/^((AW|RE|WG|FW|Fwd?)\s*:\s*)+/i,"").replace(/P-?\d{4}/g,"");
+  (P(code)?.keywords||[]).forEach(k=>{ s = s.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"ig"),""); });
   return s.replace(/^[\s–\-:]+|[\s–\-:]+$/g,"").replace(/\s{2,}/g," ") || subject;
 }
-function analyseHeur(m){
-  const proj = detectProject(m), cl = classify(m), tops0 = topicsIn(m.subject+" "+m.body), tops = tops0.filter((t,i)=>!i||t.hits>=tops0[0].hits);
+function analyseHeur(m, forced){
+  const proj = forced ? {code:forced, conf:1, why:["manuell zugeordnet"]} : detectProject(m);
+  const cl = classify(m), t0 = topicsIn(m.subject+" "+m.body), tops = t0.filter((t,i)=>!i||t.hits>=t0[0].hits);
+  const tk = tops.map(t=>t.k), all = t0.map(t=>t.k);
   const ms = S.measures.filter(x=>x.project===proj.code);
-  const tkeys = tops.map(t=>t.k), allk = tops0.map(t=>t.k);
-  const overl = ms.map(x=>({x, o:(x.topics[0]===tkeys[0]?2:0)+x.topics.filter(t=>tkeys.includes(t)).length})).filter(y=>y.o).sort((a,b)=>b.o-a.o);
-  let action="none", link=null, links=[];
-  if (cl.cat==="aenderung"){ const main = tkeys[0]; const ex = ms.find(x=>x.topics[0]===main && x.trigger!==m.id);
-    if (ex && !/statt|anstelle|zusammenleg/i.test(m.subject)) { action="link"; link=ex.id; } else action="new"; }
-  else if (["fachplaner","freigabe"].includes(cl.cat) && overl.length){ action="link"; links = cl.cat==="freigabe" ? ms.filter(x=>allk.includes(x.topics[0])).map(x=>x.id) : [overl[0].x.id]; link=links[0]; }
-  const sent = m.body.replace(/\s+/g," ").split(/(?<=[.!?])\s/).filter(s=>s.length>40 && !/^(hallo|sehr geehrte|guten)/i.test(s));
-  return {src:"Regeln", project:proj, cat:cl.cat, catConf:cl.conf, topics:tkeys, action, link, links: links.length?links:(link?[link]:[]),
-    title: cleanTitle(m.subject, proj.code), summary: sent[0] || m.body.slice(0,160)};
+  const ov = ms.map(x=>({x, o:(x.topics[0]===tk[0]?2:0)+x.topics.filter(t=>tk.includes(t)).length})).filter(y=>y.o).sort((a,b)=>b.o-a.o);
+  let action="none", links=[];
+  if (cl.cat==="aenderung"){ const ex = ms.find(x=>x.topics[0]===tk[0] && x.trigger!==m.id);
+    if (ex && !/statt|anstelle|zusammenleg|korrektur/i.test(m.subject)) { action="link"; links=[ex.id]; } else action="new"; }
+  else if (["fachplaner","freigabe"].includes(cl.cat) && ov.length){ action="link"; links = cl.cat==="freigabe" ? ms.filter(x=>all.includes(x.topics[0])).map(x=>x.id) : [ov[0].x.id]; }
+  const sum = sentences(m.body).filter(s=>s.length>40 && !/^(hallo|sehr geehrte|guten)/i.test(s));
+  return {src:"Regeln", project:proj, cat:cl.cat, catConf:cl.conf, topics:tk, action, links, title:cleanTitle(m.subject, proj.code), summary:sum[0]||m.body.slice(0,160)};
 }
-
-/* ---------- analysis: Claude (optional, needs API key) ---------- */
+async function claude(prompt, max){
+  const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":S.settings.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:S.settings.model,max_tokens:max||900,messages:[{role:"user",content:prompt}]})});
+  if (!r.ok) throw new Error("API "+r.status+": "+(await r.text()).slice(0,140));
+  const j = await r.json(); return j.content.map(c=>c.text||"").join("");
+}
 async function analyseClaude(m, base){
-  const ms = S.measures.filter(x=>x.project===base.project.code || !base.project.code).map(x=>({id:x.id,project:x.project,title:x.title,topics:x.topics}));
-  const prompt = `Du unterstützt ein Architekturbüro bei der Dokumentation von Änderungsleistungen für einen Honorarnachtrag.
-Projekte: ${JSON.stringify(S.settings.projects.map(p=>({code:p.code,name:p.name,client:p.client,domains:p.domains})))}
+  const ms = S.measures.map(x=>({id:x.id,project:x.project,title:x.title,topics:x.topics}));
+  const t = await claude(`Du unterstützt ein Architekturbüro bei der Dokumentation von Änderungsleistungen für einen Honorarnachtrag.
+Projekte: ${JSON.stringify(S.settings.projects.map(p=>({code:p.code,name:p.name,client:p.client,domains:p.domains,beteiligte:p.parties})))}
 Bestehende Änderungsmaßnahmen (ÄM): ${JSON.stringify(ms)}
 Themen-Schlüssel: ${Object.keys(TOPICS).join(", ")}
-
 E-Mail:
 Von: ${m.fromName} <${m.from}>
 Datum: ${m.date}
 Betreff: ${m.subject}
 ${m.body.slice(0,6000)}
-
 Antworte ausschließlich mit JSON:
-{"project":"Projektcode oder null","category":"aenderung|fachplaner|freigabe|honorar|termin|info|sonstiges","measure_action":"new|link|none","measure_ids":["ÄM-.. bei link"],"measure_title":"kurzer Titel der Änderung, max 8 Wörter","topics":["Themen-Schlüssel"],"summary":"ein Satz, was angeordnet/abgestimmt wird","reason":"ein Satz Begründung"}`;
-  const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":S.settings.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model:S.settings.model,max_tokens:800,messages:[{role:"user",content:prompt}]})});
-  if (!r.ok) throw new Error("API "+r.status+": "+(await r.text()).slice(0,160));
-  const j = await r.json(); const t = j.content.map(c=>c.text||"").join(""); const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}")+1));
+{"project":"Projektcode oder null","category":"aenderung|fachplaner|freigabe|honorar|termin|info|sonstiges","measure_action":"new|link|none","measure_ids":["ÄM-.. bei link"],"measure_title":"kurzer Titel, max 8 Wörter","topics":["Themen-Schlüssel"],"summary":"ein Satz: was wird angeordnet, abgestimmt oder zugesagt"}
+"aenderung" heißt: diese Mail ordnet eine Planungsänderung an oder löst sie aus (auch durch einen Fachplaner).`);
+  const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}")+1));
   const ids = (o.measure_ids||[]).filter(id=>S.measures.some(x=>x.id===id));
-  return Object.assign({}, base, {src:"Claude", project:{code:o.project||base.project.code, conf:o.project?.95:base.project.conf, why:[o.reason||"Claude"]},
-    cat:CATS[o.category]?o.category:base.cat, catConf:.9, topics:(o.topics||[]).filter(k=>TOPICS[k]).length?o.topics.filter(k=>TOPICS[k]):base.topics,
-    action:o.measure_action==="link"&&!ids.length?"none":(o.measure_action||base.action), link:ids[0]||null, links:ids, title:o.measure_title||base.title, summary:o.summary||base.summary});
+  const tops = (o.topics||[]).filter(k=>TOPICS[k]);
+  return Object.assign({}, base, {src:"Claude", project:{code:o.project||base.project.code, conf:o.project?.95:base.project.conf, why:["von Claude erkannt"]},
+    cat:CATS[o.category]?o.category:base.cat, catConf:.9, topics:tops.length?tops:base.topics,
+    action:o.measure_action==="link"&&!ids.length?"none":(o.measure_action||base.action), links:ids, title:o.measure_title||base.title, summary:o.summary||base.summary});
 }
 
 /* ---------- measures ---------- */
-function nextId(proj){ const n = S.measures.filter(x=>x.project===proj).length + 1; return "ÄM-"+String(n).padStart(2,"0"); }
+const nextId = code => "ÄM-"+String(S.measures.filter(x=>x.project===code).length + 1).padStart(2,"0");
 function applyAction(m, a){
-  const done=[];
-  if (!a.project.code) return done;
+  const done=[]; const code=a.project.code; if (!code) return done;
   if (a.action==="new" && !S.measures.some(x=>x.trigger===m.id)){
-    const x = {id:nextId(a.project.code), project:a.project.code, title:a.title, trigger:m.id, date:m.date, topics:a.topics.slice(0,1).concat(a.topics.slice(1,2)), mails:[{id:m.id, role:"Anordnung / Auslöser"}]};
-    if (!x.topics.length) x.topics=["dg"];
+    const x = {id:nextId(code), project:code, title:a.title, trigger:m.id, date:m.date, topics:a.topics.length?a.topics.slice(0,2):["dg"], mails:[{id:m.id, role:"Auslöser"}]};
     S.measures.push(x); done.push(x.id+" angelegt");
   }
-  if (a.action==="link") for (const id of a.links){ const x=S.measures.find(y=>y.id===id && y.project===a.project.code); if (x && !x.mails.some(r=>r.id===m.id)){ x.mails.push({id:m.id, role:a.cat==="freigabe"?"Freigabe":a.cat==="fachplaner"?"Fachplaner-Abstimmung":"Folgekorrespondenz"}); done.push("mit "+x.id+" verknüpft"); } }
+  if (a.action==="link") for (const id of a.links){ const x=S.measures.find(y=>y.id===id && y.project===code); if (x && !x.mails.some(r=>r.id===m.id)){ x.mails.push({id:m.id, role:a.cat==="freigabe"?"Freigabe":a.cat==="fachplaner"?"Fachplaner-Abstimmung":"Folgekorrespondenz"}); done.push("mit "+x.id+" verknüpft"); } }
   save(); return done;
 }
-function undo(mid){
-  S.measures = S.measures.filter(x=>x.trigger!==mid);
-  S.measures.forEach(x=>x.mails = x.mails.filter(r=>r.id!==mid)); save();
-}
-const mLabel = id => { const x=S.measures.find(y=>y.id===id); return x ? x.id+" · "+x.title : id; };
+function undo(mid){ S.measures = S.measures.filter(x=>x.trigger!==mid); S.measures.forEach(x=>x.mails = x.mails.filter(r=>r.id!==mid)); save(); }
 
 /* ---------- timesheet / plans ---------- */
-function loadTS(text){ S.ts = parseCSV(text).map((r,i)=>({id:"Z-"+String(i+1).padStart(3,"0"), date:ymd(dParse(pick(r,"datum","date"))), person:pick(r,"mitarbeit","name","person"), role:(pick(r,"rolle","role")||"PA").toUpperCase(), project:(pick(r,"projekt","project").match(/P-?\d{4}/i)||[""])[0].toUpperCase().replace(/P(\d)/,"P-$1"), hours:num(pick(r,"stunden","hours","std")), desc:pick(r,"tätig","taetig","beschreib","desc")})); save(); }
+const normCode = s => ((String(s).match(/P-?\d{4}/i)||[""])[0]).toUpperCase().replace(/P(\d)/,"P-$1");
+function loadTS(text){ S.ts = parseCSV(text).map((r,i)=>({id:"Z-"+String(i+1).padStart(3,"0"), date:ymd(dParse(pick(r,"datum","date"))), person:pick(r,"mitarbeit","name","person"), role:(pick(r,"rolle","role")||"PA").toUpperCase(), project:normCode(pick(r,"projekt","project")), hours:num(pick(r,"stunden","hours","std")), desc:pick(r,"tätig","taetig","beschreib","desc")})); save(); }
 function loadPlans(text){ S.plans = parseCSV(text).map((r,i)=>{ const file=pick(r,"datei","file","fullname","pfad"); const name=file.split(/[\\/]/).pop();
-  return {id:"P-"+String(i+1).padStart(3,"0"), file, name, date:ymd(dParse(pick(r,"datum","lastwrite","date"))), person:pick(r,"bearbeit","author"), note:pick(r,"änderung","aenderung","vermerk","note"),
-    project:((file.match(/P-?\d{4}/i)||[""])[0]).toUpperCase().replace(/P(\d)/,"P-$1"), index:(name.match(/Index[_ ]?([A-Z0-9]+)/i)||name.match(/_(V\d+)\./i)||["",""])[1]}; }); save(); }
+  return {id:"P-"+String(i+1).padStart(3,"0"), file, name, date:ymd(dParse(pick(r,"datum","lastwrite","date"))), person:pick(r,"bearbeit","author"), note:pick(r,"änderung","aenderung","vermerk","note"), project:normCode(file), index:(name.match(/Index[_ ]?([A-Z0-9]+)/i)||name.match(/_(V\d+)\./i)||["",""])[1]}; }); save(); }
 const planLabel = p => p.name.replace(/\.\w+$/,"").replace(/^P-?\d{4}_/i,"").replace(/_Index_\w+$/i,"").replace(/_/g," ") + (p.index?", Index "+p.index:"");
-
 function planMeasure(p){
   let best=null, bs=0;
   for (const x of S.measures.filter(y=>y.project===p.project && days(y.date,p.date)>=0)){
@@ -299,36 +365,34 @@ function planMeasure(p){
   }
   return bs>.3 ? {m:best, s:bs} : null;
 }
-const GENERIC = /^(planung|abstimmung|besprechung|bearbeitung|plankorrektur|details?|entwurf|grundrisse?|kostenschätzung)\b/i;
 function matchRow(r){
   const ms = S.measures.filter(x=>x.project===r.project && days(x.date,r.date)>=0);
-  const res = []; const pm = S.plans.filter(p=>p.project===r.project).map(p=>({p, a:planMeasure(p)})).filter(y=>y.a);
+  const pm = S.plans.filter(p=>p.project===r.project).map(p=>({p, a:planMeasure(p)})).filter(y=>y.a); const res=[];
   for (const x of ms){
     let s=0; const ev=[];
     const hit = x.topics.flatMap(t=>TOPICS[t].terms).filter(k=>lc(r.desc).includes(" "+k));
-    if (hit.length){ s+=.55; ev.push("Stichwort „"+hit[0]+"“ in Tätigkeit"); }
+    if (hit.length){ s+=.55; ev.push("Stichwort „"+hit[0]+"“ in der Tätigkeit"); }
     const pl = pm.filter(y=>y.a.m.id===x.id && days(r.date,y.p.date)>=0 && days(r.date,y.p.date)<=2).sort((a,b)=>(b.p.person===r.person)-(a.p.person===r.person));
-    if (pl.length){ const same = pl[0].p.person===r.person, dd = days(r.date,pl[0].p.date); s += same?(dd===0?.45:.4):.15; ev.push("Planstand "+pl[0].p.id+" "+planLabel(pl[0].p)+" vom "+de(pl[0].p.date)+(same?" (selbe/r Bearbeiter/in)":"")); }
+    if (pl.length){ const same = pl[0].p.person===r.person, dd = days(r.date,pl[0].p.date); s += same?(dd===0?.45:.4):.15; ev.push("Planstand "+pl[0].p.id+" "+planLabel(pl[0].p)+" vom "+de(pl[0].p.date)+(same?", selbe Person":"")); }
     const em = x.mails.map(z=>S.mails[z.id]).filter(Boolean).filter(z=>Math.abs(days(z.date,r.date))<=1);
     if (em.length){ s += em[0].id===x.trigger&&days(em[0].date,r.date)===0 ? .3 : .25; ev.push("Mail "+em[0].fromName+" vom "+de(em[0].date));
-      const sur = em[0].fromName.split(" ").pop(); if (sur.length>2 && lc(r.desc).includes(" "+sur.toLowerCase())){ s+=.2; ev.push("Gesprächspartner/in "+sur+" genannt"); } }
+      const sur = em[0].fromName.split(" ").pop(); if (sur.length>2 && lc(r.desc).includes(" "+sur.toLowerCase())){ s+=.2; ev.push(sur+" in der Tätigkeit genannt"); } }
     if (days(x.date,r.date)>60) s-=.1;
     res.push({x, s, ev, plan:pl[0]?.p, mail:em[0]});
   }
   res.sort((a,b)=>b.s-a.s);
-  const b = res[0]; const o = S.over[r.id];
-  if (o!==undefined) return {mid:o||null, s:1, st:o?"ok":"grund", ev:["manuell zugeordnet"], plan:b?.plan, mail:b?.mail, manual:true};
-  if (!b || b.s<.3) return {mid:null, s:b?.s||0, st:"grund", ev:b?.ev?.length?b.ev:["kein Bezug zu einer Änderungsmaßnahme"]};
-  return {mid:b.x.id, s:Math.min(.98,b.s), st:b.s>=.5?"ok":"pruef", ev:b.ev, plan:b.plan, mail:b.mail, alt:res[1]&&res[1].s>=.3?res[1].x.id:null};
+  const b = res[0], o = S.over[r.id];
+  if (o!==undefined) return {mid:o||null, s:1, st:o?"ok":"grund", ev:["manuell bestätigt"], plan:b?.plan, mail:b?.mail, manual:true};
+  if (!b || b.s<.3) return {mid:null, s:b?.s||0, st:"grund", ev:b?.ev?.length?b.ev:["kein Bezug zu einer Änderung"]};
+  return {mid:b.x.id, s:Math.min(.98,b.s), st:b.s>=.5?"ok":"pruef", ev:b.ev, plan:b.plan, mail:b.mail};
 }
 function precise(r, a){
-  const x = S.measures.find(y=>y.id===a.mid); if (!x) return r.desc;
-  const parts=[];
+  const x = S.measures.find(y=>y.id===a.mid); if (!x) return r.desc; const parts=[];
   if (a.plan) parts.push("Überarbeitung "+planLabel(a.plan));
-  if (a.mail && a.mail.id!==x.trigger) parts.push("Abstimmung zu Mail "+a.mail.fromName+" ("+de(a.mail.date)+")");
-  else if (a.mail) parts.push("Aufnahme der Anordnung vom "+de(a.mail.date));
+  if (a.mail) parts.push(a.mail.id===x.trigger ? "Aufnahme der Anordnung vom "+de(a.mail.date) : "Abstimmung zur Mail "+a.mail.fromName+" ("+de(a.mail.date)+")");
   return r.desc+" – Änderung „"+x.title+"“"+(parts.length?": "+parts.join("; "):"");
 }
+function eids(code){ const ms = Object.values(S.mails).filter(m=>projOf(m.id)===code).sort((a,b)=>new Date(a.date)-new Date(b.date)); return Object.fromEntries(ms.map((m,i)=>[m.id,"E-"+String(i+1).padStart(2,"0")])); }
 
 /* ---------- Outlook bridge ---------- */
 let LIVE=false, CUR=null;
@@ -338,226 +402,359 @@ function readItem(){
   const id = it.itemId || it.internetMessageId || it.subject;
   it.body.getAsync(Office.CoercionType.Text, res => {
     const body = (res.value||"").slice(0,8000);
-    CUR = {id, date:(it.dateTimeCreated||new Date()).toISOString(), fromName:it.from?.displayName||"", from:it.from?.emailAddress||"", subject:it.subject||"", body};
-    // forwarded test mails: use the original sender if a "Von:" header is in the body
-    const fw = body.match(/^\s*(?:Von|From):\s*(.+?)\s*<([^>]+)>/mi); if (fw && /^(WG|FW|Fwd):/i.test(CUR.subject)) { CUR.fromName=fw[1]; CUR.from=fw[2]; }
-    onMail(CUR);
+    CUR = {id, live:true, date:(it.dateTimeCreated||new Date()).toISOString(), fromName:it.from?.displayName||"", from:it.from?.emailAddress||"", subject:it.subject||"", body};
+    const isTest = /\[Testdaten Nachtrag-Assistent/i.test(body);
+    if (isTest || /^(WG|FW|Fwd):/i.test(CUR.subject)){
+      const fw = body.match(/^\s*(?:Von|From):\s*(.+?)\s*<([^>]+)>/mi); if (fw){ CUR.fromName=fw[1]; CUR.from=fw[2]; }
+      const dt = body.match(/^\s*(?:Datum|Gesendet|Date):\s*(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/mi);
+      if (dt) CUR.date = new Date(+dt[3], dt[2]-1, +dt[1], +(dt[4]||12), +(dt[5]||0)).toISOString();
+      if (isTest) CUR.body = body.replace(/^[\s\S]*?\n-{3,}[^\n]*\n/, "").trim();
+    }
+    if (S.log[id]) { S.mails[id]=Object.assign(S.mails[id]||{}, CUR); setProj(projOf(id)); TAB="mail"; render(); } else onMail(CUR);
   });
 }
+function openMail(id){
+  if (LIVE && S.mails[id]?.live) { try { Office.context.mailbox.displayMessageForm(id); } catch(e){ toast("Mail lässt sich nicht öffnen"); } }
+  else if (!LIVE) pickMail(id);
+}
 function tagInOutlook(names){
-  if (!LIVE) return toast("Nur in Outlook verfügbar");
   const mb = Office.context.mailbox;
-  const add = () => mb.item.categories.addAsync(names, r => toast(r.status==="succeeded"?"In Outlook markiert: "+names.join(", "):"Markieren fehlgeschlagen: "+(r.error?.message||"")));
-  try { mb.masterCategories.addAsync(names.map((n,i)=>({displayName:n,color:i?Office.MailboxEnums.CategoryColor.Preset7:Office.MailboxEnums.CategoryColor.Preset0})), ()=>add()); } catch(e){ add(); }
+  const add = () => mb.item.categories.addAsync(names, r => toast(r.status==="succeeded"?"In Outlook markiert: "+names.join(", "):"Markieren fehlgeschlagen"));
+  try { mb.masterCategories.addAsync(names.map((n,i)=>({displayName:n,color:i?Office.MailboxEnums.CategoryColor.Preset4:Office.MailboxEnums.CategoryColor.Preset3})), ()=>add()); } catch(e){ add(); }
 }
 
 /* ---------- flow ---------- */
-async function onMail(m, quiet){
+let PROJ = null;
+function setProj(code){ if (code && P(code)) { PROJ = code; S.ui.proj = code; save(); } }
+async function onMail(m, quiet, forced){
   S.mails[m.id] = m;
-  let a = analyseHeur(m);
-  if (S.settings.apiKey && !quiet){ try { a = await analyseClaude(m, a); } catch(e){ a.err = String(e.message||e); } }
-  a.done = S.settings.auto ? applyAction(m, a) : [];
+  let a = analyseHeur(m, forced);
+  if (S.settings.apiKey && !quiet && !forced){ try { a = await analyseClaude(m, a); } catch(e){ a.err = String(e.message||e); } }
+  if (forced) S.assign[m.id] = forced;
+  else if (a.project.conf >= .8) S.assign[m.id] = a.project.code;
+  a.done = S.settings.auto && projOf(m.id) ? applyAction(m, a) : [];
   S.log[m.id] = a; save();
-  if (!quiet){ if (TAB!=="mail") TAB="mail"; render(); renderList(); }
+  if (!quiet){ setProj(projOf(m.id)); TAB="mail"; render(); renderList(); }
+}
+function reassign(m, code){
+  undo(m.id);
+  if (!code){ S.assign[m.id] = null; S.log[m.id].done=[]; save(); render(); renderList(); return; }
+  onMail(m, false, code);
 }
 
 /* ---------- views ---------- */
-let TAB="mail", FILTER="all", PROJ="P-2417";
-const TABS=[["mail","Mail"],["mass","Maßnahmen"],["abgl","Abgleich"],["auf","Aufstellung"],["set","Setup"]];
+let TAB="mail", Q="", TYPES={mail:true,plan:true,ts:false}, PRE=null, AMF="", NT="abgl", FILTER="pruef", KTSEL=null, ANSWER=null, FLASH=null;
+const TABS=[["mail","Mail"],["verlauf","Verlauf"],["aend","Änderungen"],["nach","Nachtrag"]];
 function render(){
+  const codes = S.settings.projects.map(p=>p.code);
+  if (!PROJ) PROJ = S.ui.proj && codes.includes(S.ui.proj) ? S.ui.proj : codes[0];
+  $("#projsel").innerHTML = S.settings.projects.map(p=>`<option value="${esc(p.code)}" ${p.code===PROJ?"selected":""}>${esc(p.code)} · ${esc(p.name)}</option>`).join("");
   $("#tabs").innerHTML = TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===TAB}" data-tab="${k}">${l}</button>`).join("");
-  $("#view").innerHTML = ({mail:vMail,mass:vMass,abgl:vAbgl,auf:vAuf,set:vSet})[TAB]();
+  $("#view").innerHTML = ({mail:vMail,verlauf:vVerlauf,aend:vAend,nach:vNach,set:vSet})[TAB]();
+  if (FLASH){ const el=document.querySelector(`[data-item="${CSS.escape(FLASH)}"]`); if (el){ el.classList.add("fl"); el.scrollIntoView({block:"center"}); } FLASH=null; }
 }
 function vMail(){
-  if (!CUR) return `<div class="card"><h3>Keine Mail ausgewählt</h3><p class="mut">${LIVE?"Öffnen Sie eine Mail. Mit der Pinnadel oben bleibt der Bereich offen und analysiert jede Mail, die Sie anklicken.":"Klicken Sie links auf eine Mail oder lassen Sie alle Mails durchlaufen."}</p></div>`+overview();
-  const a = S.log[CUR.id]; if (!a) return `<p class="mut">Analysiere …</p>`;
-  const p = S.settings.projects.find(x=>x.code===a.project.code), c = CATS[a.cat];
-  const ms = S.measures.filter(x=>x.project===a.project.code);
+  const pin = LIVE && !S.ui.pinOk ? `<div class="hint">Damit der Assistent beim Wechsel der Mail offen bleibt: oben rechts im Bereich auf die <b>Pinnadel</b> klicken. <button class="btn s" data-pinok>Erledigt</button></div>` : "";
+  if (!CUR) return pin + `<div class="card"><p class="k">Bereit</p><h3>Mail auswählen</h3><p class="mut sm">${LIVE?"Jede Mail, die Sie öffnen, wird gelesen, einem Projekt zugeordnet und im Verlauf abgelegt.":"Links eine Mail anklicken oder „Alle Mails durchlaufen“."}</p></div>` + overview();
+  const a = S.log[CUR.id]; if (!a) return pin + `<p class="mut">Lese Mail …</p>`;
+  const code = projOf(CUR.id), p = P(code), c = CATS[a.cat], pa = code ? party(CUR, code) : null;
   const linked = S.measures.filter(x=>x.mails.some(r=>r.id===CUR.id));
-  return `<div class="card">
-    <div class="sm mut">${esc(CUR.fromName)} · ${de(CUR.date)}</div>
+  const ms = S.measures.filter(x=>x.project===code && !linked.includes(x));
+  const auto = S.assign[CUR.id]!==undefined && a.project.why[0]!=="manuell zugeordnet";
+  return pin + `<div class="card">
+    <p class="k">${esc(de(CUR.date))} · ${esc(CUR.fromName)}</p>
     <h3>${esc(CUR.subject)}</h3>
-    <p class="sm" style="margin:4px 0 8px">${esc(a.summary)}</p>
+    <p class="sm" style="margin:6px 0 0">${esc(a.summary)}</p>
     <dl class="kv">
-      <dt>Projekt</dt><dd>${p?`<span class="chip s">${esc(p.code)}</span> ${esc(p.name)}<br><span class="bar"><i style="width:${a.project.conf*100}%"></i></span> <span class="sm mut">${esc(a.project.why.join(" · "))}</span>`:`<span class="mut">nicht erkannt</span>`}</dd>
-      <dt>Kategorie</dt><dd><span class="chip ${c.cls}">${c.label}</span> <span class="bar"><i style="width:${a.catConf*100}%"></i></span></dd>
-      <dt>Für Nachtrag</dt><dd>${c.nach}</dd>
-      <dt>Themen</dt><dd>${a.topics.map(t=>`<span class="chip">${TOPICS[t].label}</span>`).join(" ")||"–"}</dd>
-      <dt>Maßnahme</dt><dd>${linked.length?linked.map(x=>`<b>${esc(x.id)}</b> ${esc(x.title)} <span class="sm mut">(${esc(x.mails.find(r=>r.id===CUR.id).role)})</span>`).join("<br>"):"<span class='mut'>keine</span>"}</dd>
+      <dt>Projekt</dt><dd><select data-assign aria-label="Projekt zuordnen" style="width:100%;font-size:13.5px"><option value="">nicht zugeordnet</option>${S.settings.projects.map(x=>`<option value="${esc(x.code)}" ${x.code===code?"selected":""}>${esc(x.code)} · ${esc(x.name)}</option>`).join("")}</select>
+        <div class="sm mut" style="margin-top:3px">${code?`${auto?"automatisch":"zugeordnet"} · <span class="bar"><i style="width:${(a.project.conf||1)*100}%"></i></span> ${esc(a.project.why.join(", "))}`:(a.project.code?`Vorschlag: ${esc(a.project.code)} (${esc(a.project.why.join(", "))}) <button class="btn s p" data-assignsug="${esc(a.project.code)}">Zuordnen</button>`:"kein Projekt erkannt")}</div></dd>
+      <dt>Absender</dt><dd>${pa?`<span class="pill ${pa.role==="Bauherr"?"g":""}">${esc(pa.role)}</span> ${esc(pa.name)}`:"–"}</dd>
+      <dt>Art</dt><dd><span class="pill ${c.cls}">${c.label}</span> <span class="sm mut">${c.nach}</span></dd>
+      <dt>Änderung</dt><dd>${linked.length?linked.map(x=>`<b>${esc(x.id)}</b> ${esc(x.title)} <span class="sm mut">(${esc(x.mails.find(r=>r.id===CUR.id).role)})</span>`).join("<br>"):"<span class='mut'>keine</span>"}</dd>
     </dl>
-    <p class="sm mut" style="margin:8px 0 0">Analyse: ${a.src}${a.err?` <span class="st-p">· Claude nicht erreichbar, Regeln verwendet (${esc(a.err.slice(0,80))})</span>`:""}</p>
+    ${a.err?`<p class="sm st-p" style="margin:8px 0 0">Claude nicht erreichbar, Regeln verwendet.</p>`:`<p class="sm mut" style="margin:8px 0 0">Analyse: ${a.src}</p>`}
   </div>
-  ${a.done.length?`<div class="hint">${esc(a.done.join(", "))}. <button data-undo>Rückgängig</button></div>`:""}
-  ${!linked.length && a.project.code && a.cat!=="info" && a.cat!=="termin" ? `<div class="card"><h3>Zuordnen</h3>
-     <div class="row"><button class="pri" data-new>Neue Änderungsmaßnahme: „${esc(a.title)}“</button></div>
-     ${ms.length?`<label class="f" for="lnk">oder verknüpfen mit</label><div class="row"><select id="lnk">${ms.map(x=>`<option value="${esc(x.id)}">${esc(x.id+" · "+x.title)}</option>`).join("")}</select><button data-link>Verknüpfen</button></div>`:""}</div>`:""}
-  <div class="row">
-    ${LIVE&&a.project.code?`<button class="sec" data-tag>In Outlook markieren</button>`:""}
-    ${a.cat==="honorar"&&/nachtrag|mehraufw/i.test(CUR.body)?`<button class="pri" data-goauf>Aufstellung für ${esc(a.project.code)} erstellen</button>`:""}
-    ${S.settings.apiKey?`<button data-reclaude>Mit Claude neu analysieren</button>`:""}
-  </div>` + overview();
+  ${a.done.length?`<div class="hint">${esc(a.done.join(", "))}. <button class="btn s" data-undo>Rückgängig</button></div>`:""}
+  ${code && !linked.length && !["info","termin"].includes(a.cat) ? `<div class="card"><p class="k">Änderung zuordnen</p>
+     <div class="row"><button class="btn p" data-new>Neue Änderung: „${esc(a.title)}“</button></div>
+     ${ms.length?`<label class="f" for="lnk">oder verknüpfen mit</label><div class="row"><select id="lnk" style="flex:1">${ms.map(x=>`<option value="${esc(x.id)}">${esc(x.id+" · "+x.title)}</option>`).join("")}</select><button class="btn" data-link>Verknüpfen</button></div>`:""}</div>`:""}
+  <div class="row">${code?`<button class="btn" data-goverlauf>Im Projektverlauf zeigen</button>`:""}
+    ${LIVE&&code?`<button class="btn" data-tag>In Outlook kategorisieren</button>`:""}
+    ${a.cat==="honorar"&&/nachtrag|mehraufw/i.test(CUR.body)?`<button class="btn p" data-goauf>Aufstellung erstellen</button>`:""}</div>` + overview();
 }
 function overview(){
-  const n = Object.keys(S.log).length, ms=S.measures.length;
-  return `<div class="stats" style="margin-top:14px"><div><div class="big">${n}</div><div class="sm mut">Mails analysiert</div></div><div><div class="big">${ms}</div><div class="sm mut">Änderungs&shy;maßnahmen</div></div><div><div class="big">${S.ts.length}</div><div class="sm mut">Zeiteinträge geladen</div></div></div>`;
+  const nm = Object.keys(S.mails).filter(id=>projOf(id)===PROJ).length, nx = S.measures.filter(x=>x.project===PROJ).length, nt = S.ts.filter(r=>r.project===PROJ).length;
+  return `<div class="stats" style="margin-top:14px"><div><b>${nm}</b><span>Mails im Projekt</span></div><div><b>${nx}</b><span>Änderungen</span></div><div><b>${nt}</b><span>Zeiteinträge</span></div></div>`;
 }
-function vMass(){
-  if (!S.measures.length) return `<div class="card"><h3>Noch keine Änderungsmaßnahmen</h3><p class="mut">Sie entstehen aus Mails mit Änderungswunsch des Bauherrn. Folgekorrespondenz und Freigaben werden automatisch angehängt.</p></div>`;
-  const rows = S.ts.map(r=>({r, a:matchRow(r)}));
-  return S.settings.projects.filter(p=>S.measures.some(x=>x.project===p.code)).map(p=>`<h2 style="font-size:19px;margin:6px 0 8px">${esc(p.code)} · ${esc(p.name)}</h2>`+
-    S.measures.filter(x=>x.project===p.code).map(x=>{
-      const h = rows.filter(y=>y.a.mid===x.id&&y.a.st==="ok").reduce((s,y)=>s+y.r.hours,0), hp = rows.filter(y=>y.a.mid===x.id&&y.a.st==="pruef").reduce((s,y)=>s+y.r.hours,0);
-      const pl = S.plans.filter(q=>planMeasure(q)?.m.id===x.id);
-      return `<div class="card"><div class="row"><span class="chip r">${esc(x.id)}</span><span class="sm mut">seit ${de(x.date)}</span><span style="margin-left:auto" class="big" title="Stunden">${hrs(h)} h</span></div>
-      <h3 style="margin-top:6px">${esc(x.title)}</h3>
-      <div class="sm">${x.topics.map(t=>`<span class="chip">${TOPICS[t]?.label||t}</span>`).join(" ")}${hp?` <span class="st-p">+ ${hrs(hp)} h zu prüfen</span>`:""}</div>
-      <ul class="ev">${x.mails.map(r=>{const z=S.mails[r.id];return z?`<li>${de(z.date)} · ${esc(r.role)} · ${esc(z.fromName)}: ${esc(z.subject)}</li>`:""}).join("")}
-      ${pl.map(q=>`<li>${de(q.date)} · Planstand ${esc(planLabel(q))} (${esc(q.person)})</li>`).join("")}</ul></div>`;}).join("")).join("");
+function items(code){
+  const E = eids(code), out=[];
+  for (const m of Object.values(S.mails)) if (projOf(m.id)===code){ const a=S.log[m.id]||{}; const pa=party(m,code);
+    out.push({t:"mail", id:m.id, ref:E[m.id], date:m.date, title:m.subject, sub:m.fromName+" · "+pa.role, role:pa.role, cat:a.cat, body:m.body, ms:S.measures.filter(x=>x.mails.some(r=>r.id===m.id)).map(x=>x.id), text:[m.subject,m.fromName,pa.name,pa.role,m.body,CATS[a.cat]?.label].join(" ")}); }
+  for (const p of S.plans) if (p.project===code){ const a=planMeasure(p);
+    out.push({t:"plan", id:p.id, ref:p.id, date:p.date, title:"Planstand "+planLabel(p), sub:p.person+(p.note?" · „"+p.note+"“":""), body:p.file, ms:a?[a.m.id]:[], text:[p.name,p.note,p.person,p.file,"planstand plan"].join(" ")}); }
+  if (TYPES.ts) for (const r of S.ts) if (r.project===code){ const a=matchRow(r);
+    out.push({t:"ts", id:r.id, ref:r.id, date:r.date, title:hrs(r.hours)+" h · „"+r.desc+"“", sub:r.person, body:"", ms:a.mid?[a.mid]:[], text:[r.desc,r.person,"stunden zeit"].join(" ")}); }
+  return out.sort((a,b)=>new Date(a.date)-new Date(b.date) || (a.t==="mail"?-1:1));
+}
+const PRESETS = [["anord","Anordnungen Bauherr",it=>it.t==="mail"&&it.cat==="aenderung"&&it.role==="Bauherr"],["fp","Fachplaner",it=>it.t==="mail"&&it.role==="Fachplaner"],["frei","Freigaben",it=>it.cat==="freigabe"],["kost","Kostenzusagen",it=>COST_OK.test(it.text)]];
+function hl(s, toks){ let h=esc(s); toks.forEach(t=>{ if (t.length<2) return; h = h.replace(new RegExp("("+esc(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),"<mark>$1</mark>"); }); return h; }
+function vVerlauf(){
+  const p = P(PROJ); const toks = Q.toLowerCase().split(/\s+/).filter(Boolean);
+  const pre = PRESETS.find(x=>x[0]===PRE);
+  const all = items(PROJ).filter(it=>TYPES[it.t]);
+  const list = all.filter(it=>(!toks.length || toks.every(t=>it.text.toLowerCase().includes(t))) && (!pre || pre[2](it)) && (!AMF || it.ms.includes(AMF)));
+  let html = `<div class="srch"><input type="text" id="q" value="${esc(Q)}" placeholder="Suchen: Aufzug, Statik, Freigabe, Keller …" aria-label="Im Projektverlauf suchen" autocomplete="off">
+    <div class="chips">${[["mail","Mails"],["plan","Pläne"],["ts","Stunden"]].map(([k,l])=>`<button class="chip" data-type="${k}" aria-pressed="${TYPES[k]}">${l}</button>`).join("")}
+    <select data-amf aria-label="Nach Änderung filtern" style="font-size:12.5px;padding:3px 8px;border-radius:999px"><option value="">alle Änderungen</option>${S.measures.filter(x=>x.project===PROJ).map(x=>`<option value="${esc(x.id)}" ${AMF===x.id?"selected":""}>${esc(x.id)}</option>`).join("")}</select></div>
+    <div class="chips">${PRESETS.map(([k,l])=>`<button class="chip" data-pre="${k}" aria-pressed="${PRE===k}">${l}</button>`).join("")}</div>
+    <div class="ask"><input type="text" id="askq" placeholder="Frage, z. B. Wer hat die Schachtgrube veranlasst?" aria-label="Frage zum Projekt"><button class="btn p s" data-ask>Fragen</button></div></div>`;
+  if (ANSWER) html += `<div class="card"><p class="k">Antwort${ANSWER.src?" · "+esc(ANSWER.src):""}</p><div class="ans">${ANSWER.html}</div></div>`;
+  html += `<p class="sm mut" style="margin:6px 0 0">${list.length} von ${all.length} Einträgen · ${esc(p?.name||"")}</p>`;
+  if (!all.length) return html + `<div class="card" style="margin-top:10px"><h3>Noch leer</h3><p class="sm mut">Mails, die Sie diesem Projekt zuordnen, erscheinen hier chronologisch, zusammen mit Planständen und Stunden.</p></div>`;
+  let mon = "";
+  html += `<div class="tl">` + list.map(it=>{
+    const m = asDate(it.date).toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+    const head = m!==mon ? `</div><p class="mon">${m}</p><div class="tl">` : ""; mon = m;
+    const isTrig = it.t==="mail" && S.measures.some(x=>x.trigger===it.id);
+    let sn = ""; if (it.t==="mail"){ const ss = sentences(it.body); const s = toks.length ? ss.find(s=>toks.some(t=>s.toLowerCase().includes(t))) : ss.find(s=>s.length>40 && !/^(hallo|sehr geehrte|guten)/i.test(s)); sn = s ? hl(s.slice(0,200),toks) : ""; }
+    return head + `<div class="ti ${it.t}${isTrig?" am":""}" data-item="${esc(it.id)}" data-t="${it.t}" tabindex="0">
+      <div class="h"><span class="d">${de(it.date).slice(0,6)}</span><span class="t">${hl(it.title,toks)}</span></div>
+      <div class="s">${it.ref?`<span class="ref">${esc(it.ref)}</span> `:""}${hl(it.sub,toks)}</div>${sn?`<div class="sn">${sn}</div>`:""}
+      ${it.ms.length||it.cat?`<div class="tags">${it.cat&&CATS[it.cat]&&it.t==="mail"?`<span class="pill ${CATS[it.cat].cls}">${CATS[it.cat].label}</span>`:""}${it.ms.map(id=>`<span class="pill w">${esc(id)}</span>`).join("")}</div>`:""}
+    </div>`; }).join("") + `</div>`;
+  return html.replace(`<div class="tl"></div>`,"");
+}
+function hoursOf(x){ return S.ts.filter(r=>r.project===x.project).map(r=>({r,a:matchRow(r)})).filter(y=>y.a.mid===x.id); }
+function vAend(){
+  const ms = S.measures.filter(x=>x.project===PROJ);
+  if (!ms.length) return `<div class="card"><p class="k">Änderungen</p><h3>Noch keine</h3><p class="sm mut">Sie entstehen aus Mails, die eine Planungsänderung anordnen, vom Bauherrn oder von einem Fachplaner. Fachplaner-Abstimmungen und Freigaben werden angehängt.</p></div>`;
+  const E = eids(PROJ);
+  return `<p class="sm mut" style="margin:0 0 10px">Wer hat die Änderung veranlasst, und wer trägt den Mehraufwand? Belegt mit der auslösenden Mail.</p>` + ms.map(x=>{
+    const k = ktOf(x), ev = evidence(x), hs = hoursOf(x), h = hs.filter(y=>y.a.st==="ok").reduce((s,y)=>s+y.r.hours,0), hp = hs.filter(y=>y.a.st==="pruef").reduce((s,y)=>s+y.r.hours,0);
+    const pl = S.plans.filter(q=>planMeasure(q)?.m.id===x.id), pa = ev.t ? party(ev.t, x.project) : null;
+    return `<div class="card am"><div class="top"><span class="pill g">${esc(x.id)}</span><span class="sm mut">seit ${de(x.date)}</span><span class="hrs">${hrs(h)} h</span></div>
+      <h3>${esc(x.title)}</h3>
+      ${hp?`<p class="sm st-p" style="margin:0">+ ${hrs(hp)} h noch zu prüfen</p>`:""}
+      <div class="kt"><label>Veranlasst durch</label>
+        <div>${pa?`<span class="pill ${pa.role==="Bauherr"?"g":""}">${esc(pa.role)}</span> ${esc(pa.name)}, <span class="ref" data-ref="${esc(x.trigger)}">${esc(E[x.trigger]||"Mail")}</span> vom ${de(x.date)}`:"unbekannt"}</div>
+        ${ev.q?`<div class="quote">„${esc(ev.q)}“</div>`:""}
+        ${ev.zus?`<div class="quote" style="border-color:var(--plan)"><b>Kostenzusage</b> (<span class="ref" data-ref="${esc(ev.zus.m.id)}">${esc(E[ev.zus.m.id]||"Mail")}</span>): „${esc(ev.zus.s)}“</div>`:""}
+        <label for="kt-${esc(x.id)}">Kostenträger</label>
+        <select id="kt-${esc(x.id)}" data-kt="${esc(x.id)}">${ktOpts(x.project).map(o=>`<option value="${esc(o.k)}" ${o.k===k?"selected":""}>${esc(o.l)}</option>`).join("")}</select>
+        <div class="sm"><span class="pill ${k==="bauherr"?"g":k==="offen"||k==="intern"?"n":"w"}">${esc(ktBill(k))}</span>${S.kt[x.id]?" <span class='mut'>manuell gesetzt</span>":""}</div></div>
+      <ul>${x.mails.map(r=>{const z=S.mails[r.id];return z?`<li>${de(z.date)} · ${esc(r.role)} · ${esc(z.fromName)}</li>`:""}).join("")}${pl.length?`<li>${pl.length} geänderte Planstände: ${pl.map(q=>esc(planLabel(q))).join(", ")}</li>`:""}</ul>
+      <div class="row" style="margin-top:8px"><button class="btn s" data-showam="${esc(x.id)}">Verlauf dieser Änderung</button></div></div>`; }).join("");
+}
+function vNach(){
+  const seg = `<div class="seg"><button data-nt="abgl" aria-pressed="${NT==="abgl"}">Stunden abgleichen</button><button data-nt="auf" aria-pressed="${NT==="auf"}">Aufstellung</button></div>`;
+  return seg + (NT==="abgl" ? vAbgl() : vAuf());
 }
 function vAbgl(){
-  const head = `<div class="card"><h3>Datenquellen</h3>
-    <p class="sm mut" style="margin:0 0 8px">Stundenliste als CSV aus der Zeiterfassung, Planstände als Dateiliste vom Projektserver (Datei; Datum; Bearbeiter; Änderungsvermerk).</p>
-    <div class="row"><label class="chip" style="cursor:pointer;min-height:36px">Stundenliste CSV<input type="file" accept=".csv,text/csv" id="fts" hidden></label>
-    <label class="chip" style="cursor:pointer;min-height:36px">Planstände CSV<input type="file" accept=".csv,text/csv" id="fpl" hidden></label>
-    <button data-demo>Beispieldaten laden</button></div>
-    <p class="sm" style="margin:8px 0 0">${S.ts.length} Zeiteinträge · ${S.plans.length} Planstände · ${S.measures.length} Maßnahmen</p></div>`;
-  if (!S.ts.length) return head;
-  const prj = [...new Set(S.ts.map(r=>r.project))];
-  const rows = S.ts.map(r=>({r,a:matchRow(r)}));
+  const head = `<div class="card"><p class="k">Datenquellen</p>
+    <p class="sm mut" style="margin:0 0 8px">Stundenliste aus der Zeiterfassung, Planstände als Dateiliste vom Projektserver (CSV).</p>
+    <div class="row"><label class="btn s">Stundenliste<input type="file" accept=".csv,text/csv" id="fts" hidden></label><label class="btn s">Planstände<input type="file" accept=".csv,text/csv" id="fpl" hidden></label><button class="btn s" data-demo>Beispieldaten laden</button></div>
+    <p class="sm" style="margin:8px 0 0">${S.ts.length} Zeiteinträge · ${S.plans.length} Planstände</p></div>`;
+  const rows = S.ts.filter(r=>r.project===PROJ).map(r=>({r,a:matchRow(r)}));
+  if (!rows.length) return head;
   const sum = st => rows.filter(y=>y.a.st===st).reduce((s,y)=>s+y.r.hours,0);
   const shown = rows.filter(y=>FILTER==="all"||y.a.st===FILTER);
-  return head + `<div class="stats"><div><div class="big st-ok">${hrs(sum("ok"))}</div><div class="sm mut">h Änderungen zugeordnet</div></div><div><div class="big st-p">${hrs(sum("pruef"))}</div><div class="sm mut">h zu prüfen</div></div><div><div class="big">${hrs(sum("grund"))}</div><div class="sm mut">h Grundleistung</div></div></div>
-  <div class="row" style="margin-bottom:6px">${sum("pruef")?`<button class="sec" data-confirm>Vorschläge bestätigen (${hrs(sum("pruef"))} h)</button>`:""}<label class="sm mut" for="flt">Zeigen</label><select id="flt">${[["all","alle"],["pruef","nur zu prüfen"],["ok","zugeordnet"],["grund","Grundleistung"]].map(([k,l])=>`<option value="${k}" ${k===FILTER?"selected":""}>${l}</option>`).join("")}</select></div>
-  ${shown.map(({r,a})=>{const opts = S.measures.filter(x=>x.project===r.project);
-    return `<div class="ts"><div class="l1"><span class="sm mut">${de(r.date)}</span><b>${esc(r.person)}</b><span class="sm mut">${esc(r.project)}</span><span class="h">${hrs(r.hours)} h</span></div>
-    <div>„${esc(r.desc)}“ <span class="sm ${a.st==="ok"?"st-ok":a.st==="pruef"?"st-p":"mut"}">${a.st==="ok"?"zugeordnet":a.st==="pruef"?"prüfen":"Grundleistung"}${a.manual?"":` · <span class="bar"><i style="width:${a.s*100}%"></i></span>`}</span></div>
+  return head + `<div class="stats"><div><b class="st-ok">${hrs(sum("ok"))}</b><span>h Änderungen zugeordnet</span></div><div><b class="st-p">${hrs(sum("pruef"))}</b><span>h zu prüfen</span></div><div><b>${hrs(sum("grund"))}</b><span>h Grundleistung</span></div></div>
+  <div class="row" style="margin-bottom:6px">${sum("pruef")?`<button class="btn p s" data-confirm>Vorschläge bestätigen</button>`:""}<select id="flt" aria-label="Filter" style="margin-left:auto;font-size:13px">${[["pruef","zu prüfen"],["ok","zugeordnet"],["grund","Grundleistung"],["all","alle"]].map(([k,l])=>`<option value="${k}" ${k===FILTER?"selected":""}>${l}</option>`).join("")}</select></div>
+  ${shown.length?"":`<p class="sm mut">Keine Einträge in dieser Ansicht.</p>`}
+  ${shown.map(({r,a})=>`<div class="tsr"><div class="l1"><span class="sm mut">${de(r.date)}</span><b>${esc(r.person)}</b><span class="hh">${hrs(r.hours)} h</span></div>
+    <div>„${esc(r.desc)}“ <span class="sm ${a.st==="ok"?"st-ok":a.st==="pruef"?"st-p":"mut"}">${a.st==="ok"?"zugeordnet":a.st==="pruef"?"prüfen":"Grundleistung"}${a.manual?"":` <span class="bar"><i style="width:${a.s*100}%"></i></span>`}</span></div>
     <ul class="ev">${a.ev.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>
-    <select data-over="${esc(r.id)}" aria-label="Zuordnung ${esc(r.id)}"><option value="" ${!a.mid?"selected":""}>Grundleistung / kein Nachtrag</option>${opts.map(x=>`<option value="${esc(x.id)}" ${a.mid===x.id?"selected":""}>${esc(x.id+" · "+x.title)}</option>`).join("")}</select></div>`;}).join("")}`;
+    <select data-over="${esc(r.id)}" aria-label="Zuordnung ${esc(r.id)}"><option value="" ${!a.mid?"selected":""}>Grundleistung, kein Nachtrag</option>${S.measures.filter(x=>x.project===r.project).map(x=>`<option value="${esc(x.id)}" ${a.mid===x.id?"selected":""}>${esc(x.id+" · "+x.title)}</option>`).join("")}</select></div>`).join("")}`;
 }
-function buildDoc(code){
-  const p = S.settings.projects.find(x=>x.code===code); if (!p) return {html:"<p>Projekt fehlt.</p>",tsv:""};
-  const ms = S.measures.filter(x=>x.project===code), R = S.settings.rates;
+function buildDoc(code, k){
+  const p = P(code), R = S.settings.rates, E = eids(code);
+  const ms = S.measures.filter(x=>x.project===code && ktOf(x)===k);
   const rows = S.ts.filter(r=>r.project===code).map(r=>({r,a:matchRow(r)}));
-  // evidence ids in date order
-  const mailIds = [...new Set(ms.flatMap(x=>x.mails.map(z=>z.id)))].map(id=>S.mails[id]).filter(Boolean).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  const EID = Object.fromEntries(mailIds.map((m,i)=>[m.id,"E-"+String(i+1).padStart(2,"0")]));
-  let tot=0, toth=0, tsv="Maßnahme\tBeleg\tDatum\tMitarbeiter\tRolle\tStunden\tSatz\tBetrag\tTätigkeit\tBelege\n";
+  const toBH = k==="bauherr", recip = toBH ? p.client : k.slice(3);
+  let tot=0, toth=0, tsv="Änderung\tBeleg\tDatum\tMitarbeiter\tRolle\tStunden\tSatz\tBetrag\tTätigkeit\tNachweis\n";
   const sec = ms.map(x=>{
     const its = rows.filter(y=>y.a.mid===x.id&&y.a.st==="ok").sort((a,b)=>a.r.date.localeCompare(b.r.date));
     const pl = S.plans.filter(q=>planMeasure(q)?.m.id===x.id).sort((a,b)=>a.date.localeCompare(b.date));
     const byRole={}; its.forEach(y=>byRole[y.r.role]=(byRole[y.r.role]||0)+y.r.hours);
-    const sumE = Object.entries(byRole).reduce((s,[k,h])=>s+h*(R[k]||0),0), sumH = its.reduce((s,y)=>s+y.r.hours,0); tot+=sumE; toth+=sumH;
-    its.forEach(y=>tsv+=[x.id,y.r.id,de(y.r.date),y.r.person,y.r.role,hrs(y.r.hours),R[y.r.role]||0,(y.r.hours*(R[y.r.role]||0)).toFixed(2).replace(".",","),precise(y.r,y.a),[y.a.plan?.id,y.a.mail?EID[y.a.mail.id]:""].filter(Boolean).join(" ")].join("\t")+"\n");
-    const trig = S.mails[x.trigger];
+    const sumE = Object.entries(byRole).reduce((s,[kk,h])=>s+h*(R[kk]||0),0), sumH = its.reduce((s,y)=>s+y.r.hours,0); tot+=sumE; toth+=sumH;
+    its.forEach(y=>tsv+=[x.id,y.r.id,de(y.r.date),y.r.person,y.r.role,hrs(y.r.hours),R[y.r.role]||0,(y.r.hours*(R[y.r.role]||0)).toFixed(2).replace(".",","),precise(y.r,y.a),[y.a.plan?.id,y.a.mail?E[y.a.mail.id]:""].filter(Boolean).join(" ")].join("\t")+"\n");
+    const ev = evidence(x), trig = S.mails[x.trigger];
     return {x, sumE, sumH, html:`<h3>${esc(x.id)} · ${esc(x.title)}</h3>
-      <p style="margin:4px 0"><b>Anordnung:</b> <span class="ref">${EID[x.trigger]||""}</span> Mail ${esc(trig?.fromName||"")} vom ${de(x.date)}, „${esc(trig?.subject||"")}“</p>
-      ${x.mails.length>1?`<p style="margin:4px 0"><b>Folgekorrespondenz:</b></p><ul>${x.mails.filter(r=>r.id!==x.trigger).map(r=>{const z=S.mails[r.id];return z?`<li><span class="ref">${EID[r.id]}</span> ${de(z.date)} ${esc(r.role)} – ${esc(z.fromName)}: „${esc(z.subject)}“</li>`:""}).join("")}</ul>`:""}
-      ${pl.length?`<p style="margin:4px 0"><b>Geänderte Planstände:</b></p><ul>${pl.map(q=>`<li><span class="ref">${esc(q.id)}</span> ${esc(planLabel(q))} – ${de(q.date)}, ${esc(q.person)}${q.note?` („${esc(q.note)}“)`:""}</li>`).join("")}</ul>`:""}
+      <p style="margin:4px 0"><b>Veranlasst:</b> <span class="r">${esc(E[x.trigger]||"")}</span> Mail ${esc(trig?.fromName||"")} vom ${de(x.date)}, „${esc(trig?.subject||"")}“</p>
+      ${ev.q?`<p style="margin:2px 0 4px;font-style:italic">„${esc(ev.q)}“</p>`:""}
+      ${ev.zus?`<p style="margin:2px 0 4px"><b>Kostenübernahme zugesagt:</b> <span class="r">${esc(E[ev.zus.m.id]||"")}</span> „${esc(ev.zus.s)}“</p>`:""}
+      ${x.mails.length>1?`<p style="margin:4px 0"><b>Folgekorrespondenz:</b></p><ul>${x.mails.filter(r=>r.id!==x.trigger).map(r=>{const z=S.mails[r.id];return z?`<li><span class="r">${esc(E[r.id]||"")}</span> ${de(z.date)} ${esc(r.role)}, ${esc(z.fromName)}: „${esc(z.subject)}“</li>`:""}).join("")}</ul>`:""}
+      ${pl.length?`<p style="margin:4px 0"><b>Geänderte Planstände:</b></p><ul>${pl.map(q=>`<li><span class="r">${esc(q.id)}</span> ${esc(planLabel(q))}, ${de(q.date)}, ${esc(q.person)}${q.note?` („${esc(q.note)}“)`:""}</li>`).join("")}</ul>`:""}
       <div class="scroll"><table><thead><tr><th>Beleg</th><th>Datum</th><th>Mitarbeiter</th><th class="n">Std.</th><th>Tätigkeit</th><th>Nachweis</th></tr></thead><tbody>
-      ${its.map(y=>`<tr><td class="ref">${esc(y.r.id)}</td><td>${de(y.r.date)}</td><td>${esc(y.r.person)} (${esc(y.r.role)})</td><td class="n">${hrs(y.r.hours)}</td><td>${esc(precise(y.r,y.a))}</td><td class="ref">${[y.a.plan?.id,y.a.mail?EID[y.a.mail.id]:""].filter(Boolean).map(esc).join(" ")}</td></tr>`).join("")}
-      ${Object.entries(byRole).map(([k,h])=>`<tr><td></td><td colspan="2">${esc(ROLES[k]||k)}</td><td class="n">${hrs(h)}</td><td colspan="2">× ${eur(R[k]||0)}/h = ${eur(h*(R[k]||0))}</td></tr>`).join("")}
+      ${its.map(y=>`<tr><td class="r">${esc(y.r.id)}</td><td>${de(y.r.date)}</td><td>${esc(y.r.person)} (${esc(y.r.role)})</td><td class="n">${hrs(y.r.hours)}</td><td>${esc(precise(y.r,y.a))}</td><td class="r">${[y.a.plan?.id,y.a.mail?E[y.a.mail.id]:""].filter(Boolean).map(esc).join(" ")}</td></tr>`).join("")}
+      ${Object.entries(byRole).map(([kk,h])=>`<tr><td></td><td colspan="2">${esc(ROLES[kk]||kk)}</td><td class="n">${hrs(h)}</td><td colspan="2">× ${eur(R[kk]||0)}/h = ${eur(h*(R[kk]||0))}</td></tr>`).join("")}
       <tr class="sum"><td colspan="3">Summe ${esc(x.id)}</td><td class="n">${hrs(sumH)}</td><td colspan="2">${eur(sumE)}</td></tr></tbody></table></div>`};
   });
-  const open = rows.filter(y=>y.a.st==="pruef");
-  const html = `<div class="doc" id="doc"><div class="sm mut">${esc(p.code)} · Stand ${de(new Date())}</div>
-    <h2>Aufstellung der Mehraufwände aus Änderungsleistungen</h2>
-    <p style="margin:2px 0 8px">${esc(p.name)} · Auftraggeber: ${esc(p.client)}</p>
-    <p class="sm">Jede Position ist auf eine Anordnung des Auftraggebers (E-Mail), die daraus geänderten Planstände (Projektserver) und den Zeiteintrag (Z-Nummer) zurückgeführt. Nicht eindeutig zuordenbare Stunden sind nicht enthalten.</p>
-    <div class="scroll"><table><thead><tr><th>Maßnahme</th><th>Anordnung</th><th class="n">Std.</th><th class="n">Betrag netto</th></tr></thead><tbody>
+  const open = rows.filter(y=>y.a.st==="pruef" && ms.some(x=>x.id===y.a.mid));
+  const html = `<div class="doc" id="doc"><div class="sm mut">${esc(p.code)} · ${esc(p.name)} · Stand ${de(new Date())}</div>
+    <h2>${toBH?"Aufstellung der Mehraufwände aus Änderungsleistungen":"Aufstellung des Mehraufwands aus Planungsänderungen Ihres Büros"}</h2>
+    <p style="margin:2px 0 8px">An: ${esc(recip)}</p>
+    <p>Jede Position geht auf eine veranlassende Mail (E), die daraus geänderten Planstände vom Projektserver (P) und den Zeiteintrag (Z) zurück. Nicht eindeutig zuordenbare Stunden sind nicht enthalten.</p>
+    <div class="scroll"><table><thead><tr><th>Änderung</th><th>veranlasst</th><th class="n">Std.</th><th class="n">netto</th></tr></thead><tbody>
     ${sec.map(s=>`<tr><td><b>${esc(s.x.id)}</b> ${esc(s.x.title)}</td><td>${de(s.x.date)}</td><td class="n">${hrs(s.sumH)}</td><td class="n">${eur(s.sumE)}</td></tr>`).join("")}
     <tr class="sum"><td colspan="2">Gesamt</td><td class="n">${hrs(toth)}</td><td class="n">${eur(tot)}</td></tr></tbody></table></div>
     ${sec.map(s=>s.html).join("")}
-    <p class="sm mut" style="margin-top:14px">Abrechnung nach vertraglich vereinbarten Stundensätzen; Grundlage Änderungsleistungen gem. Vertrag bzw. § 10 HOAI. Nachweise (E-xx, P-xxx, Z-xxx) liegen vor und werden auf Anforderung übergeben.</p></div>`;
-  return {html, tsv, open, tot, toth};
+    <p class="sm mut" style="margin-top:14px">${toBH?"Abrechnung nach vertraglich vereinbarten Stundensätzen; Grundlage Änderungsleistungen gemäß Vertrag bzw. § 10 HOAI.":"Abrechnung nach unseren Stundensätzen gemäß Ihrer Kostenzusage."} Nachweise (E, P, Z) liegen vor und werden auf Anforderung übergeben.</p></div>`;
+  return {html, tsv, open, tot, toth, ms};
 }
 function vAuf(){
-  const codes = [...new Set(S.measures.map(x=>x.project))]; if (!codes.length) return `<div class="card"><h3>Noch nichts aufzustellen</h3><p class="mut">Erst Mails analysieren und Stundenliste laden.</p></div>`;
-  if (!codes.includes(PROJ)) PROJ = codes[0];
-  const d = buildDoc(PROJ), R=S.settings.rates;
-  return `<div class="row" style="margin-bottom:10px"><select id="proj" aria-label="Projekt">${codes.map(c=>`<option ${c===PROJ?"selected":""}>${esc(c)}</option>`).join("")}</select>
-    ${Object.keys(ROLES).map(k=>`<label class="sm mut">${k} <input type="number" data-rate="${k}" value="${R[k]}" style="width:72px" aria-label="Satz ${k}"></label>`).join("")}</div>
-    ${d.open.length?`<div class="hint">${d.open.length} Einträge (${hrs(d.open.reduce((s,y)=>s+y.r.hours,0))} h) sind noch zu prüfen und nicht enthalten. <button data-goabgl>Prüfen</button></div>`:""}
-    <div class="row" style="margin-bottom:10px"><button class="pri" data-copyhtml>Aufstellung kopieren</button><button data-copytsv>Als Tabelle (Excel)</button>${LIVE?`<button class="sec" data-mailout>Als Mail an Bauherrn</button>`:""}</div>
+  const ms = S.measures.filter(x=>x.project===PROJ);
+  if (!ms.length) return `<div class="card"><h3>Noch nichts aufzustellen</h3><p class="sm mut">Erst Mails zuordnen und Stunden abgleichen.</p></div>`;
+  const ks = [...new Set(ms.map(ktOf))].filter(k=>k==="bauherr"||k.startsWith("fp:"));
+  const other = ms.filter(x=>!ks.includes(ktOf(x)));
+  if (!ks.length) return `<div class="card"><h3>Kein Kostenträger festgelegt</h3><p class="sm mut">Unter „Änderungen“ den Kostenträger je Änderung bestätigen.</p></div>`;
+  if (!ks.includes(KTSEL)) KTSEL = ks[0];
+  const d = buildDoc(PROJ, KTSEL), R=S.settings.rates;
+  return `<label class="f" for="ktsel" style="margin-top:0">Aufstellung für</label>
+    <select id="ktsel" style="width:100%">${ks.map(k=>{const n=ms.filter(x=>ktOf(x)===k).length;return `<option value="${esc(k)}" ${k===KTSEL?"selected":""}>${esc(ktBill(k))} (${n} Änderung${n>1?"en":""})</option>`}).join("")}</select>
+    ${other.length?`<p class="sm mut" style="margin:6px 0 0">Nicht enthalten: ${other.map(x=>esc(x.id)+" ("+esc(ktBill(ktOf(x)))+")").join(", ")}</p>`:""}
+    <div class="row" style="margin:10px 0">${Object.keys(ROLES).map(kk=>`<label class="sm mut">${kk} <input type="number" data-rate="${kk}" value="${R[kk]}" style="width:70px;font-size:14px" aria-label="Satz ${kk}"></label>`).join("")}</div>
+    ${d.open.length?`<div class="hint w">${d.open.length} Einträge (${hrs(d.open.reduce((s,y)=>s+y.r.hours,0))} h) sind noch zu prüfen und nicht enthalten. <button class="btn s" data-goabgl>Prüfen</button></div>`:""}
+    <div class="row" style="margin-bottom:10px"><button class="btn p" data-copyhtml>Aufstellung kopieren</button><button class="btn" data-copytsv>Als Tabelle</button>${LIVE?`<button class="btn" data-mailout>Als Mail öffnen</button>`:""}</div>
     ${d.html}`;
 }
 function vSet(){
   const s=S.settings;
-  return `<div class="card"><h3>Claude-Analyse (optional)</h3><p class="sm mut" style="margin:0">Ohne Schlüssel arbeitet der Assistent mit Regeln. Mit Schlüssel liest Claude jede Mail. Der Schlüssel bleibt nur in diesem Browser.</p>
+  return `<div class="card"><p class="k">Claude</p><h3>Mails und Fragen mit Claude</h3><p class="sm mut" style="margin:0">Ohne Schlüssel arbeitet der Assistent mit Regeln. Der Schlüssel bleibt nur in diesem Browser.</p>
     <label class="f" for="key">Anthropic API-Schlüssel</label><input id="key" type="password" value="${esc(s.apiKey)}" placeholder="sk-ant-…" style="width:100%" autocomplete="off">
-    <label class="f" for="model">Modell</label><input id="model" value="${esc(s.model)}" style="width:100%">
-    <label class="f"><input type="checkbox" id="auto" ${s.auto?"checked":""}> Maßnahmen automatisch anlegen und verknüpfen</label></div>
-    <div class="card"><h3>Projekte</h3><p class="sm mut" style="margin:0">Projektnummer, Objektbezeichnungen und Absender-Domains steuern die Zuordnung.</p>
-    <textarea id="projs" aria-label="Projekte als JSON">${esc(JSON.stringify(s.projects,null,1))}</textarea></div>
-    <div class="row"><button class="pri" data-saveset>Speichern</button><button data-reset>Alles zurücksetzen</button></div>`;
+    <label class="f" for="model">Modell</label><input id="model" type="text" value="${esc(s.model)}" style="width:100%">
+    <label class="f"><input type="checkbox" id="auto" ${s.auto?"checked":""}> Änderungen automatisch anlegen und verknüpfen</label></div>
+    <div class="card"><p class="k">Projekte und Beteiligte</p><p class="sm mut" style="margin:0">Projektnummer, Objektbezeichnung, Domains des Bauherrn und der Fachplaner steuern Zuordnung und Kostenträger.</p>
+    <label class="f" for="office">Domains des eigenen Büros</label><input id="office" type="text" value="${esc((s.office||[]).join(", "))}" style="width:100%">
+    <label class="f" for="projs">Projekte (JSON)</label><textarea id="projs">${esc(JSON.stringify(s.projects,null,1))}</textarea></div>
+    <div class="row"><button class="btn p" data-saveset>Speichern</button><button class="btn" data-back>Zurück</button><button class="btn w" data-reset>Alles zurücksetzen</button></div>`;
+}
+
+/* ---------- ask ---------- */
+function localAnswer(q){
+  const E = eids(PROJ), ms = S.measures.filter(x=>x.project===PROJ);
+  if (/veranlass|kosten|wer|warum|trägt|zahlt/i.test(q) && ms.length){
+    const STOP = /^(wer|hat|haben|die|der|das|den|und|oder|kosten|kostenträger|veranlasst|veranlasste|trägt|tragen|zahlt|zahlen|warum|wieso|welche|welcher|wurde|mehraufwand|änderung|änderungen|projekt)$/;
+    const toks = q.toLowerCase().split(/[^a-zäöüß0-9]+/).filter(t=>t.length>3 && !STOP.test(t));
+    const hit = ms.filter(x=>toks.some(t=>lc(x.title+" "+(S.mails[x.trigger]?.body||"")).includes(t)));
+    return (hit.length?hit:ms).map(x=>{ const ev=evidence(x), pa=ev.t?party(ev.t,PROJ):null;
+      return `${x.id} ${x.title}: veranlasst von ${pa?pa.role+" ("+pa.name+")":"unbekannt"} [${x.trigger}]. ${ktBill(ktOf(x))}.${ev.zus?` Kostenzusage [${ev.zus.m.id}].`:""}`; }).join("\n\n");
+  }
+  return null;
+}
+async function ask(q){
+  if (!q.trim()) return;
+  const E = eids(PROJ), its = items(PROJ);
+  if (!S.settings.apiKey){
+    const la = localAnswer(q);
+    ANSWER = {src:"Regeln", html: la ? linkRefs(esc(la), true) : "Für Fragen in Alltagssprache unter ⚙ einen Claude-Schlüssel eintragen. Bis dahin hilft die Suche oben."};
+    if (!la){ Q = q.split(/\s+/).filter(w=>w.length>3).slice(0,2).join(" "); }
+    render(); return;
+  }
+  ANSWER = {src:"Claude", html:"Claude liest den Projektverlauf …"}; render();
+  const corpus = Object.values(S.mails).filter(m=>projOf(m.id)===PROJ).sort((a,b)=>new Date(a.date)-new Date(b.date)).map(m=>{const pa=party(m,PROJ);return `[${E[m.id]}] ${de(m.date)} Mail von ${m.fromName} (${pa.role}: ${pa.name}) – Betreff: ${m.subject}\n${m.body.slice(0,1500)}`}).join("\n\n")
+   + "\n\n" + S.plans.filter(p=>p.project===PROJ).map(p=>`[${p.id}] ${de(p.date)} Planstand ${planLabel(p)} (${p.person})${p.note?" Vermerk: "+p.note:""}`).join("\n")
+   + "\n\nÄnderungsmaßnahmen:\n" + S.measures.filter(x=>x.project===PROJ).map(x=>`${x.id} ${x.title}, ausgelöst durch [${E[x.trigger]}], Kostenträger derzeit: ${ktBill(ktOf(x))}, Stunden: ${hrs(hoursOf(x).filter(y=>y.a.st==="ok").reduce((s,y)=>s+y.r.hours,0))}`).join("\n");
+  try {
+    const t = await claude(`Du bist der Projektassistent eines Architekturbüros. Beantworte die Frage zum Projekt ${PROJ} (${P(PROJ).name}) nur aus dem Projektverlauf unten. Antworte auf Deutsch, knapp (höchstens 6 Sätze), und belege jede Aussage mit den Kennungen in eckigen Klammern, z. B. [E-03] oder [P-012]. Wenn es um Kosten geht: nenne, wer die Änderung veranlasst hat und ob jemand eine Kostenübernahme zugesagt hat. Wenn der Verlauf die Frage nicht beantwortet, sag das.\n\nFrage: ${q}\n\nProjektverlauf:\n${corpus}`, 700);
+    ANSWER = {src:"Claude", html: linkRefs(esc(t), false)};
+  } catch(e){ const la = localAnswer(q); ANSWER = {src:"Regeln", html:"Claude nicht erreichbar. "+(la?linkRefs(esc(la),true):"")}; }
+  render();
+}
+function linkRefs(h, byId){
+  const E = eids(PROJ), inv = Object.fromEntries(Object.entries(E).map(([id,e])=>[e,id]));
+  return h.replace(/\[([^\]]+)\]/g, (m, inner) => inner.split(/,\s*/).map(r=>{ const id = byId ? r : (inv[r] || r); const lab = byId ? (E[r]||r) : r; return `<button class="ref" data-ref="${esc(id)}">${esc(lab)}</button>`; }).join(" "));
 }
 
 /* ---------- events ---------- */
+function copyDoc(tsv){ const d=buildDoc(PROJ, KTSEL);
+  if (!tsv && window.ClipboardItem) return navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([docMail(d.html)],{type:"text/html"}),"text/plain":new Blob([$("#doc").innerText],{type:"text/plain"})})]);
+  return navigator.clipboard.writeText(tsv?d.tsv:$("#doc").innerText); }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("button"); if (!b) return;
-  const d = b.dataset;
+  const b = e.target.closest("button,[data-item]"); if (!b) return; const d = b.dataset;
   if (d.tab){ TAB=d.tab; render(); }
+  else if (b.id==="setbtn"){ TAB = TAB==="set"?"mail":"set"; render(); }
+  else if (d.item){ if (d.t==="mail") openMail(d.item); else if (d.t==="plan"){ const p=S.plans.find(x=>x.id===d.item); try { await navigator.clipboard.writeText(p.file); toast("Pfad kopiert: "+p.name); } catch(err){ toast(p.file); } } else { TAB="nach"; NT="abgl"; FILTER="all"; render(); } }
+  else if (d.ref){ const id=d.ref; TAB="verlauf"; Q=""; PRE=null; AMF=""; if (S.plans.some(p=>p.id===id)) TYPES.plan=true; if (S.ts.some(r=>r.id===id)) TYPES.ts=true; FLASH=id; render(); }
+  else if ("pinok" in d){ S.ui.pinOk=true; save(); render(); }
   else if ("undo" in d){ undo(CUR.id); S.log[CUR.id].done=[]; save(); render(); renderList(); }
-  else if ("new" in d){ const a=S.log[CUR.id]; applyAction(CUR, Object.assign({},a,{action:"new"})); a.done=[]; save(); render(); renderList(); }
-  else if ("link" in d){ const a=S.log[CUR.id]; const id=$("#lnk").value; applyAction(CUR, Object.assign({},a,{action:"link",links:[id]})); save(); render(); renderList(); }
-  else if ("tag" in d){ const a=S.log[CUR.id]; tagInOutlook([a.project.code].concat(S.measures.filter(x=>x.mails.some(r=>r.id===CUR.id)).map(x=>a.project.code+" "+x.id))); }
-  else if ("goauf" in d){ PROJ=S.log[CUR.id].project.code; TAB="auf"; render(); }
+  else if (d.assignsug){ reassign(CUR, d.assignsug); }
+  else if ("new" in d){ const a=S.log[CUR.id]; applyAction(CUR, Object.assign({},a,{project:{code:projOf(CUR.id)},action:"new"})); a.done=[]; save(); render(); renderList(); }
+  else if ("link" in d){ const a=S.log[CUR.id]; applyAction(CUR, Object.assign({},a,{project:{code:projOf(CUR.id)},action:"link",links:[$("#lnk").value]})); save(); render(); renderList(); }
+  else if ("tag" in d){ const code=projOf(CUR.id); tagInOutlook([code].concat(S.measures.filter(x=>x.mails.some(r=>r.id===CUR.id)).map(x=>code+" "+x.id))); }
+  else if ("goverlauf" in d){ TAB="verlauf"; Q=""; PRE=null; AMF=""; FLASH=CUR.id; render(); }
+  else if ("goauf" in d){ TAB="nach"; NT="auf"; render(); }
+  else if ("goabgl" in d){ TAB="nach"; NT="abgl"; FILTER="pruef"; render(); }
+  else if (d.type){ TYPES[d.type]=!TYPES[d.type]; render(); }
+  else if (d.pre){ PRE = PRE===d.pre?null:d.pre; render(); }
+  else if ("ask" in d){ ask($("#askq").value); }
+  else if (d.showam){ TAB="verlauf"; AMF=d.showam; Q=""; PRE=null; TYPES.ts=true; render(); }
+  else if (d.nt){ NT=d.nt; render(); }
   else if ("confirm" in d){ S.ts.forEach(r=>{ const a=matchRow(r); if (a.st==="pruef") S.over[r.id]=a.mid; }); save(); render(); toast("Vorschläge bestätigt"); }
-  else if ("goabgl" in d){ TAB="abgl"; FILTER="pruef"; render(); }
-  else if ("reclaude" in d){ undo(CUR.id); await onMail(CUR); }
   else if ("demo" in d){ loadTS(DEMO_TS); loadPlans(DEMO_PLANS); toast("Beispiel-Stundenliste und Planstände geladen"); render(); }
-  else if ("copyhtml" in d || "copytsv" in d){ const doc=buildDoc(PROJ); const txt = "copytsv" in d ? doc.tsv : doc.html;
-    try { if ("copyhtml" in d && window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([docMail(doc.html)],{type:"text/html"}),"text/plain":new Blob([$("#doc").innerText],{type:"text/plain"})})]); } else await navigator.clipboard.writeText(txt); toast("Kopiert"); } catch(err){ toast("Kopieren nicht erlaubt"); } }
-  else if ("mailout" in d){ const p=S.settings.projects.find(x=>x.code===PROJ); const doc=buildDoc(PROJ);
-    const opt = {toRecipients:p.contactMail?[p.contactMail]:[], subject:"Prüffähige Aufstellung Änderungsleistungen – "+p.name, htmlBody:"<p>Sehr geehrte Frau "+esc((p.contact||"").split(" ").pop())+",</p><p>anbei die prüffähige Aufstellung der Mehraufwände je Änderungsmaßnahme.</p>"+docMail(doc.html)};
-    const it = Office.context.mailbox.item; if (it && /nachtrag/i.test(it.subject||"")) it.displayReplyForm({htmlBody:opt.htmlBody}); else Office.context.mailbox.displayNewMessageForm(opt); }
+  else if ("copyhtml" in d || "copytsv" in d){ try { await copyDoc("copytsv" in d); toast("Kopiert"); } catch(err){ toast("Kopieren nicht erlaubt"); } }
+  else if ("mailout" in d){ const p=P(PROJ), doc=buildDoc(PROJ, KTSEL), to=ktMail(PROJ,KTSEL); const bh=KTSEL==="bauherr";
+    const html = `<p>${bh?"Sehr geehrte Frau "+esc((p.contact||"").split(" ").pop())+",":"Sehr geehrte Damen und Herren,"}</p><p>${bh?"anbei die prüffähige Aufstellung der Mehraufwände je Änderungsmaßnahme, mit Nachweis der Anordnungen und der geänderten Planstände.":"anbei die Aufstellung unseres Mehraufwands aus Ihrer Planungsänderung, wie in Ihrer Mail zugesagt."}</p>`+docMail(doc.html);
+    const it = Office.context.mailbox.item; if (bh && it && /nachtrag/i.test(it.subject||"")) it.displayReplyForm({htmlBody:html});
+    else Office.context.mailbox.displayNewMessageForm({toRecipients:to?[to]:[], subject:(bh?"Prüffähige Aufstellung Änderungsleistungen – ":"Mehraufwand aus Planungsänderung – ")+p.name, htmlBody:html}); }
   else if ("saveset" in d){ try { S.settings.projects = JSON.parse($("#projs").value); } catch(err){ return toast("Projekte: JSON fehlerhaft"); }
-    S.settings.apiKey=$("#key").value.trim(); S.settings.model=$("#model").value.trim()||"claude-sonnet-5-5"; S.settings.auto=$("#auto").checked; save(); toast("Gespeichert"); }
-  else if ("reset" in d){ const keep=S.settings.apiKey; S=fresh(); S.settings.apiKey=keep; save(); CUR=null; render(); renderList(); toast("Zurückgesetzt"); }
+    S.settings.apiKey=$("#key").value.trim(); S.settings.model=$("#model").value.trim()||"claude-sonnet-5-5"; S.settings.auto=$("#auto").checked; S.settings.office=$("#office").value.split(/[,\s]+/).filter(Boolean); save(); toast("Gespeichert"); }
+  else if ("back" in d){ TAB="mail"; render(); }
+  else if ("reset" in d){ const keep=S.settings.apiKey; S=fresh(); S.settings.apiKey=keep; save(); CUR=null; PROJ=null; ANSWER=null; render(); renderList(); toast("Zurückgesetzt"); }
 });
+document.addEventListener("keydown", e => {
+  if (e.key==="Enter" && e.target.id==="askq"){ e.preventDefault(); ask(e.target.value); }
+  else if ((e.key==="Enter"||e.key===" ") && e.target.dataset?.item){ e.preventDefault(); e.target.click(); }
+});
+document.addEventListener("input", e => { if (e.target.id==="q"){ Q=e.target.value; const pos=e.target.selectionStart; render(); const n=$("#q"); n.focus(); n.setSelectionRange(pos,pos); } });
 document.addEventListener("change", e => {
   const t=e.target;
-  if (t.dataset.over){ S.over[t.dataset.over]=t.value; save(); render(); }
+  if (t.id==="projsel"){ PROJ=t.value; S.ui.proj=PROJ; save(); ANSWER=null; AMF=""; render(); }
+  else if (t.dataset.assign!==undefined && CUR){ reassign(CUR, t.value||null); }
+  else if (t.dataset.over){ S.over[t.dataset.over]=t.value; save(); render(); }
+  else if (t.dataset.kt){ S.kt[t.dataset.kt]=t.value; save(); render(); }
+  else if (t.dataset.amf!==undefined){ AMF=t.value; render(); }
   else if (t.id==="flt"){ FILTER=t.value; render(); }
-  else if (t.id==="proj"){ PROJ=t.value; render(); }
+  else if (t.id==="ktsel"){ KTSEL=t.value; render(); }
   else if (t.dataset.rate){ S.settings.rates[t.dataset.rate]=num(t.value); save(); render(); }
   else if (t.id==="fts"||t.id==="fpl"){ const f=t.files[0]; if(!f) return; f.text().then(x=>{ t.id==="fts"?loadTS(x):loadPlans(x); toast(f.name+" geladen"); render(); }); }
 });
-// inline styles so the statement survives pasting into Outlook / Word
-function docMail(h){ return h.replace(/<table>/g,'<table style="border-collapse:collapse;font-family:Arial;font-size:10pt">').replace(/<t([hd])( class="n")?/g,(m,c,n)=>`<t${c} style="border:1px solid #ccc;padding:3px 5px;${n?"text-align:right":""}"`).replace(/<h3>/g,'<h3 style="font-family:Arial;font-size:12pt;margin:14px 0 4px">'); }
+function docMail(h){ return h.replace(/<table>/g,'<table style="border-collapse:collapse;font-family:Arial;font-size:10pt">').replace(/<t([hd])( class="n")?/g,(m,c,n)=>`<t${c} style="border:1px solid #ccc;padding:3px 5px;${n?"text-align:right":""}"`).replace(/<h3>/g,'<h3 style="font-family:Arial;font-size:12pt;margin:14px 0 4px">').replace(/<h2>/g,'<h2 style="font-family:Arial;font-size:14pt">'); }
 
 /* ---------- demo mailbox ---------- */
 let SEL=null;
 function renderList(){
   if (LIVE) return;
-  $("#list").innerHTML = DEMO_MAILS.map(m=>{ const a=S.log[m.id]; const ms=S.measures.filter(x=>x.mails.some(r=>r.id===m.id));
-    return `<div class="it ${SEL===m.id?"on":""}" role="listitem" tabindex="0" data-mail="${m.id}"><b>${esc(m.fromName)}</b><div class="sub">${esc(m.subject)}</div><div class="sm mut">${de(m.date)}</div>
-    ${a?`<div class="cats">${a.project.code?`<span class="chip s">${esc(a.project.code)}</span>`:""}${ms.map(x=>`<span class="chip r">${esc(x.id)}</span>`).join("")}<span class="chip">${CATS[a.cat].label}</span></div>`:""}</div>`; }).join("");
+  $("#list").innerHTML = DEMO_MAILS.map(m=>{ const a=S.log[m.id], code=projOf(m.id); const ms=S.measures.filter(x=>x.mails.some(r=>r.id===m.id));
+    return `<div class="it ${SEL===m.id?"on":""}" role="listitem" tabindex="0" data-mail="${m.id}"><b>${esc(m.fromName)}</b><div class="sub">${esc(m.subject)}</div><div class="d">${de(m.date)}</div>
+    ${a?`<div class="cats">${code?`<span class="pill g">${esc(code)}</span>`:""}${ms.map(x=>`<span class="pill w">${esc(x.id)}</span>`).join("")}</div>`:""}</div>`; }).join("");
   const m = DEMO_MAILS.find(x=>x.id===SEL);
-  $("#read").innerHTML = m ? `<div class="sm mut">${esc(m.fromName)} &lt;${esc(m.from)}&gt; · ${de(m.date)}</div><h2>${esc(m.subject)}</h2><pre>${esc(m.body)}</pre>` : `<h2>Beispiel-Posteingang</h2><p class="mut" style="max-width:60ch">Ein fiktives Projekt mit drei Umplanungen, Fachplaner-Mails, Freigabe und der Bitte des Bauherrn um eine prüffähige Aufstellung. Klicken Sie eine Mail an: rechts arbeitet der Assistent wie im angehefteten Outlook-Bereich.</p>`;
+  $("#read").innerHTML = m ? `<div class="m">${esc(m.fromName)} &lt;${esc(m.from)}&gt; · ${de(m.date)}</div><h2>${esc(m.subject)}</h2><pre>${esc(m.body)}</pre>` : `<p class="k" style="color:var(--plan)">Beispiel-Posteingang</p><h2>Ein Projekt, drei Umplanungen des Bauherrn, eine Korrektur des Statikers</h2><p class="m" style="max-width:60ch;font-size:14px">Rechts arbeitet der Assistent wie im angehefteten Outlook-Bereich: Mail anklicken, Projekt zuordnen, im Verlauf suchen, Kostenträger festlegen, Aufstellung erzeugen.</p>`;
 }
-function pickMail(id){ SEL=id; const m=DEMO_MAILS.find(x=>x.id===id); CUR=m; renderList(); if (S.log[id]){ render(); } else onMail(m); }
+function pickMail(id){ SEL=id; const m=DEMO_MAILS.find(x=>x.id===id); CUR=m; renderList(); if (S.log[id]){ setProj(projOf(id)); TAB="mail"; render(); } else onMail(m); }
 $("#list").addEventListener("click", e=>{ const it=e.target.closest("[data-mail]"); if (it) pickMail(it.dataset.mail); });
 $("#list").addEventListener("keydown", e=>{ const it=e.target.closest("[data-mail]"); if (it && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); pickMail(it.dataset.mail); } });
 $("#runall").addEventListener("click", async ()=>{
   for (const m of [...DEMO_MAILS].sort((a,b)=>new Date(a.date)-new Date(b.date))) if (!S.log[m.id]) await onMail(m, true);
   if (!S.ts.length){ loadTS(DEMO_TS); loadPlans(DEMO_PLANS); }
-  SEL="E11"; CUR=DEMO_MAILS.find(x=>x.id==="E11"); TAB="mass"; renderList(); render(); toast("11 Mails analysiert, Stundenliste abgeglichen");
+  SEL="E11"; CUR=DEMO_MAILS.find(x=>x.id==="E11"); setProj("P-2417"); TAB="aend"; renderList(); render(); toast(DEMO_MAILS.length+" Mails zugeordnet, Stunden abgeglichen");
 });
 
 /* ---------- boot ---------- */
+(()=>{ const img=new Image(); img.onload=()=>{ $("#wm").innerHTML=""; img.alt="sanera"; $("#wm").appendChild(img); }; img.src="logo.png"; })();
 function boot(live){
   LIVE = live;
   $("#app").className = live ? "live" : "demo";
-  $("#mode").textContent = live ? "Outlook" : "Demo";
+  $("#mode").textContent = live ? "Outlook" : "Demo"; $("#mode").className = live ? "" : "d";
   if (live){ Office.context.mailbox.addHandlerAsync(Office.EventType.ItemChanged, readItem); readItem(); }
-  else { renderList(); }
+  else renderList();
   render();
 }
 let booted=false;
 const go = live => { if (!booted){ booted=true; boot(live); } };
 if (typeof Office !== "undefined" && Office.onReady){ Office.onReady(info => go(info.host === Office.HostType.Outlook)); setTimeout(()=>go(false), 8000); }
 else go(false);
-window.__S = () => S; window.__match = matchRow; window.__build = buildDoc;
+window.__S = () => S; window.__match = matchRow; window.__build = buildDoc; window.__kt = ktOf;
 }
 </script>
 </body>
