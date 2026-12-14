@@ -6,13 +6,13 @@
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="Sanera Nachtrag-Assistent"/>
   <Description DefaultValue="Klassifiziert Projektmails, ordnet sie Änderungsmaßnahmen zu und gleicht Stundenlisten und Planstände für einen prüffähigen Honorarnachtrag ab."/>
-  <IconUrl DefaultValue="https://HOST-EINTRAGEN/assets/icon-64.png"/>
-  <HighResolutionIconUrl DefaultValue="https://HOST-EINTRAGEN/assets/icon-128.png"/>
-  <SupportUrl DefaultValue="https://HOST-EINTRAGEN/taskpane.html"/>
-  <AppDomains><AppDomain>https://HOST-EINTRAGEN</AppDomain><AppDomain>https://api.anthropic.com</AppDomain></AppDomains>
+  <IconUrl DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-128.png"/>
+  <SupportUrl DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/taskpane.html"/>
+  <AppDomains><AppDomain>https://tilneitzke-cpu.github.io</AppDomain><AppDomain>https://api.anthropic.com</AppDomain></AppDomains>
   <Hosts><Host Name="Mailbox"/></Hosts>
   <Requirements><Sets><Set Name="Mailbox" MinVersion="1.1"/></Sets></Requirements>
-  <FormSettings><Form xsi:type="ItemRead"><DesktopSettings><SourceLocation DefaultValue="https://HOST-EINTRAGEN/taskpane.html"/><RequestedHeight>450</RequestedHeight></DesktopSettings></Form></FormSettings>
+  <FormSettings><Form xsi:type="ItemRead"><DesktopSettings><SourceLocation DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/taskpane.html"/><RequestedHeight>450</RequestedHeight></DesktopSettings></Form></FormSettings>
   <Permissions>ReadWriteMailbox</Permissions>
   <Rule xsi:type="RuleCollection" Mode="Or"><Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/></Rule>
   <DisableEntityHighlighting>false</DisableEntityHighlighting>
@@ -28,8 +28,8 @@
             </Control></Group></OfficeTab>
         </ExtensionPoint></DesktopFormFactor></Host></Hosts>
       <Resources>
-        <bt:Images><bt:Image id="Icon16" DefaultValue="https://HOST-EINTRAGEN/assets/icon-16.png"/><bt:Image id="Icon32" DefaultValue="https://HOST-EINTRAGEN/assets/icon-32.png"/><bt:Image id="Icon80" DefaultValue="https://HOST-EINTRAGEN/assets/icon-80.png"/></bt:Images>
-        <bt:Urls><bt:Url id="PaneUrl" DefaultValue="https://HOST-EINTRAGEN/taskpane.html"/></bt:Urls>
+        <bt:Images><bt:Image id="Icon16" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-16.png"/><bt:Image id="Icon32" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-32.png"/><bt:Image id="Icon80" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-80.png"/></bt:Images>
+        <bt:Urls><bt:Url id="PaneUrl" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/taskpane.html"/></bt:Urls>
         <bt:ShortStrings><bt:String id="GroupLabel" DefaultValue="Sanera"/><bt:String id="BtnLabel" DefaultValue="Nachtrag-Assistent"/></bt:ShortStrings>
         <bt:LongStrings><bt:String id="BtnTip" DefaultValue="Mail klassifizieren, Projekt und Änderungsmaßnahme zuordnen, Aufstellung erstellen."/></bt:LongStrings>
       </Resources>
@@ -45,8 +45,8 @@
             </Control></Group></OfficeTab>
         </ExtensionPoint></DesktopFormFactor></Host></Hosts>
       <Resources>
-        <bt:Images><bt:Image id="Icon16" DefaultValue="https://HOST-EINTRAGEN/assets/icon-16.png"/><bt:Image id="Icon32" DefaultValue="https://HOST-EINTRAGEN/assets/icon-32.png"/><bt:Image id="Icon80" DefaultValue="https://HOST-EINTRAGEN/assets/icon-80.png"/></bt:Images>
-        <bt:Urls><bt:Url id="PaneUrl" DefaultValue="https://HOST-EINTRAGEN/taskpane.html"/></bt:Urls>
+        <bt:Images><bt:Image id="Icon16" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-16.png"/><bt:Image id="Icon32" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-32.png"/><bt:Image id="Icon80" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/icon-80.png"/></bt:Images>
+        <bt:Urls><bt:Url id="PaneUrl" DefaultValue="https://tilneitzke-cpu.github.io/nachtrag-addin/taskpane.html"/></bt:Urls>
         <bt:ShortStrings><bt:String id="GroupLabel" DefaultValue="Sanera"/><bt:String id="BtnLabel" DefaultValue="Nachtrag-Assistent"/></bt:ShortStrings>
         <bt:LongStrings><bt:String id="BtnTip" DefaultValue="Mail klassifizieren, Projekt und Änderungsmaßnahme zuordnen, Aufstellung erstellen."/></bt:LongStrings>
       </Resources>
